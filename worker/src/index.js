@@ -33,7 +33,14 @@ async function tokenRequest(env, params) {
     body: new URLSearchParams(params)
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Fail(`Schwab sign-in failed: ${j.error_description || j.error || r.status}. Sign in again.`, 401, 'signin');
+  if (!r.ok) {
+    const why = j.error_description || j.error || r.status;
+    // A fresh sign-in (pasting the code) that fails really does need doing again. A routine refresh that fails is
+    // usually momentary (Schwab busy, or several requests refreshing at once when the app starts), so the app
+    // retries it instead of stopping with "sign in again".
+    if (params.grant_type === 'refresh_token') throw new Fail(`Schwab's sign-in check didn't go through (${why}). Retrying; if this keeps up, sign in again.`, 503, 'retry');
+    throw new Fail(`Schwab sign-in failed: ${why}. Sign in again.`, 401, 'signin');
+  }
   return j;
 }
 async function loadTokens(env) { return JSON.parse(await env.TOKENS.get('schwab') || 'null'); }
@@ -45,12 +52,25 @@ async function accessToken(env, force) {
   if (!t) throw new Fail('Not signed in to Schwab yet.', 401, 'signin');
   if (now > t.refreshExp) throw new Fail('Your weekly Schwab sign-in has expired. Sign in again.', 401, 'signin');
   if (!force && t.accessExp - 60e3 > now) return t.access;
-  const j = await tokenRequest(env, { grant_type: 'refresh_token', refresh_token: t.refresh });
-  t.access = j.access_token;
-  t.accessExp = now + (j.expires_in || 1800) * 1000;
-  if (j.refresh_token) t.refresh = j.refresh_token;
-  await saveTokens(env, t);
-  return t.access;
+  // When the app starts, many charts ask at once; they share one refresh instead of each asking Schwab.
+  if (!refreshing) refreshing = refreshAccess(env, t).finally(() => { refreshing = null; });
+  return refreshing;
+}
+let refreshing = null;
+async function refreshAccess(env, t) {
+  try {
+    const j = await tokenRequest(env, { grant_type: 'refresh_token', refresh_token: t.refresh });
+    t.access = j.access_token;
+    t.accessExp = Date.now() + (j.expires_in || 1800) * 1000;
+    if (j.refresh_token) t.refresh = j.refresh_token;
+    await saveTokens(env, t);
+    return t.access;
+  } catch (e) {
+    // Another copy of the helper may have refreshed at the same moment: use its token if there is one.
+    const n = await loadTokens(env);
+    if (n && n.access !== t.access && n.accessExp - 60e3 > Date.now()) return n.access;
+    throw e;
+  }
 }
 async function schwab(env, path) {
   for (const force of [false, true]) {

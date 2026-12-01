@@ -932,8 +932,16 @@ function askStream() {
 }
 const winId = Math.random().toString(36).slice(2);
 let feed = { state: 'demo', msg: '' };
+// The window's title starts with the connection state, so it shows in the app's title bar even with the
+// top bar hidden: a green dot when live, yellow while connecting, red on a data problem.
+let titleBase = document.title;
+function paintTitle() {
+  const tag = { live: '🟢 Live', connecting: '🟡 Connecting', error: '🔴 Data problem', demo: '⚪ Demo' }[feed && feed.state];
+  document.title = (tag ? tag + ' · ' : '') + titleBase;
+}
 function setFeed(state, msg = '') {
   feed = { state, msg };
+  paintTitle();
   if (leader) post({ t: 'feed', state, msg });
   const el = document.getElementById('feedBtn');
   if (!el) return;
@@ -1006,6 +1014,7 @@ function liveStore(sym) {
   loadLive(s);
   return s;
 }
+const retries = new Map();  // how many times in a row each symbol's history failed to load
 async function loadLive(s) {
   const sym = s.sym;
   try {
@@ -1015,12 +1024,19 @@ async function loadLive(s) {
     s.inc = tickSize(last(s));
     requote(s);
     s.ready = true;
-    if (feed.state === 'error' && /keys|reach|password|sign/i.test(feed.msg)) setFeed(streamUp() ? 'live' : 'connecting');
+    retries.delete(sym);
+    if (feed.state === 'error' && (feed.fromLoad || /keys|reach|password|sign/i.test(feed.msg))) setFeed(streamUp() ? 'live' : 'connecting');
   } catch (e) {
     if (stores[sym] !== s) return;
     s.error = e.message; s.errCode = e.code;
-    if (e.code !== 'empty') setFeed('error', e.message);
-    if (e.code === 'rate' || e.code === 'net') setTimeout(() => { if (stores[sym] === s) { delete stores[sym]; reloadSym(sym); } }, 20000);
+    if (e.code !== 'empty') { setFeed('error', e.message); feed.fromLoad = true; }
+    // Anything but a missing symbol or a sign-in problem is usually momentary (the computer just woke, the
+    // network is still coming up, Schwab is busy), so the chart tries again by itself: 5s, 15s, 30s, then every minute.
+    if (!['empty', 'password', 'signin', 'auth', 'plan'].includes(e.code)) {
+      const n = (retries.get(sym) || 0) + 1;
+      retries.set(sym, n);
+      setTimeout(() => { if (stores[sym] === s) { delete stores[sym]; reloadSym(sym); } }, [5000, 15000, 30000][n - 1] || 60000);
+    }
   }
   reloadSym(sym);
   syncStream();
@@ -1185,7 +1201,11 @@ function reviveStream(looked) {
 }
 document.addEventListener('visibilitychange', () => reviveStream(true));
 addEventListener('pageshow', () => reviveStream(true));
-addEventListener('online', () => reviveStream(true));
+addEventListener('online', () => {
+  reviveStream(true);
+  // Charts that failed while the network was down try again right away.
+  Object.values(stores).forEach(s => { if (s.live && s.error && !['empty', 'password', 'signin', 'auth', 'plan'].includes(s.errCode)) { delete stores[s.sym]; reloadSym(s.sym); } });
+});
 setInterval(() => reviveStream(false), 15000);
 function openStream() {
   wsTimer = 0;
@@ -4095,7 +4115,7 @@ function tabPop(anchor) {
     p.querySelector('#renameTab').onsubmit = e => {
       e.preventDefault();
       const v = p.querySelector('#tabName').value.trim();
-      if (v) { state.name = v; save(); renderTabs(); if (popTab) document.title = v + ' · Multichart'; }
+      if (v) { state.name = v; save(); renderTabs(); if (popTab) { titleBase = v + ' · Multichart'; paintTitle(); } }
       closePop();
     };
     const on = (a, f) => { const b = p.querySelector(`[data-a=${a}]`); if (b) b.onclick = () => { closePop(); f(); }; };
@@ -4862,7 +4882,7 @@ function popOut(i, restoring) {
   return true;
 }
 if (popTab) {
-  document.title = state.name + ' · Multichart';
+  titleBase = state.name + ' · Multichart'; paintTitle();
   if (navigator.locks) navigator.locks.request('multichart-tab-' + popTab, () => { post({ t: 'tab-open', id: popTab }); return new Promise(() => {}); });
 } else if (bus && navigator.locks) navigator.locks.query().then(q => {
   (q.held || []).forEach(l => {
