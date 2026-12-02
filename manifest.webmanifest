@@ -4,6 +4,7 @@
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
+  "display_override": ["window-controls-overlay"],
   "background_color": "#050608",
   "theme_color": "#050608",
   "icons": [

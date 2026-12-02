@@ -41,6 +41,8 @@
   --ts-buy: #23c26b; --ts-sell: #f2545b; --ts-mid: #e4e8ec;
   --draw: #f0b429; --alert: #ff8a3d;
   --scale: 1;
+  --tz: 1;  /* Text size, on top of the zoom */
+  --ts: calc(var(--scale) * var(--tz));
   --hover: color-mix(in srgb, var(--fg) 12%, transparent);
   --ui: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
   --num: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -96,6 +98,23 @@ button.feed:hover { background: var(--hover); color: var(--fg); }
 .showbar:hover { color: var(--fg); background: var(--hover); }
 .showbar svg { width: 10px; height: 10px; }
 html.nobar .bar, html.nobar .tabs { display: none; }
+/* Desktop app with the title bar handed to the app (Chrome/Edge "window controls overlay"): a slim strip
+   up in the title bar with the connection status, the tab name, the zoom and the text size. The
+   rest of the strip still drags the window. */
+.tbar { display: none; }
+@media (display-mode: window-controls-overlay) {
+  .tbar { display: flex; position: fixed; z-index: 70; align-items: center; gap: 8px; padding: 0 8px;
+    left: env(titlebar-area-x, 0px); top: env(titlebar-area-y, 0px); width: env(titlebar-area-width, 100%); height: env(titlebar-area-height, 33px);
+    background: var(--bg); border-bottom: 1px solid var(--line); -webkit-app-region: drag; app-region: drag; user-select: none; }
+  .tbar button { -webkit-app-region: no-drag; app-region: no-drag; }
+  .tbar .feed { height: 22px; }
+  .tbar .tname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; }
+  .tbar .zoomctl { height: 24px; border-radius: 6px; }
+  .tbar .zoomctl button { height: 22px; padding: 0 8px; font-size: 13px; }
+  .tbar .zoomctl .zlabel { min-width: 38px; font-size: 10px; }
+  body { padding-top: env(titlebar-area-height, 33px); }
+  .showbar { top: env(titlebar-area-height, 33px); }
+}
 html.nobar .showbar { display: inline-flex; }
 .spacer { flex: 1; }
 .btn {
@@ -266,19 +285,19 @@ html.nobar .showbar { display: inline-flex; }
 .body { flex: 1; min-height: 0; position: relative; }
 .qtf {
   position: absolute; left: 0; bottom: 0; z-index: 3; display: flex; max-width: calc(100% - 64px); overflow-x: auto; scrollbar-width: none;
-  height: calc(20px * var(--scale)); background: var(--panel); border-top-right-radius: 4px;
+  height: calc(20px * var(--ts)); background: var(--panel); border-top-right-radius: 4px;
 }
 .qtf::-webkit-scrollbar { display: none; }
 .qtf[hidden] { display: none; }
 .qtf button {
-  flex: none; border: 0; background: none; color: var(--muted); font-family: var(--ui); font-size: max(9px, calc(11px * var(--scale)));
-  padding: 0 calc(5px * var(--scale)); position: relative; white-space: nowrap; cursor: pointer;
+  flex: none; border: 0; background: none; color: var(--muted); font-family: var(--ui); font-size: max(9px, calc(11px * var(--ts)));
+  padding: 0 calc(5px * var(--ts)); position: relative; white-space: nowrap; cursor: pointer;
 }
 .qtf button:hover { color: var(--fg); }
 .qtf button.on { color: var(--fg); background: var(--head); font-weight: 600; }
 .qtf i { position: absolute; top: -3px; right: 0; font-style: normal; font-size: 9px; line-height: 1; color: var(--muted); padding: 1px; }
 .qtf i:hover { color: var(--down); }
-.qtf .cus { padding-right: calc(9px * var(--scale)); }
+.qtf .cus { padding-right: calc(9px * var(--ts)); }
 @container (max-width: 230px) { .qtf { display: none; } }
 @container (max-height: 120px) { .qtf { display: none; } }
 .legend {
@@ -289,15 +308,15 @@ html.nobar .showbar { display: inline-flex; }
 /* The candle under the crosshair: open, high, low and close, as in thinkorswim. */
 /* Sized from the app zoom directly rather than with CSS zoom, which Safari applies unevenly here (the lines overlapped). */
 .ohlc { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; display: grid; grid-template-columns: auto auto; align-items: center;
-  gap: 0 calc(8px * var(--scale)); padding: calc(3px * var(--scale)) calc(7px * var(--scale)); border-radius: 4px;
-  font-family: var(--num); font-size: max(9px, calc(11px * var(--scale))); line-height: 1.4; color: var(--muted); background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line); white-space: nowrap;
+  gap: 0 calc(8px * var(--ts)); padding: calc(3px * var(--ts)) calc(7px * var(--ts)); border-radius: 4px;
+  font-family: var(--num); font-size: max(9px, calc(11px * var(--ts))); line-height: 1.4; color: var(--muted); background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line); white-space: nowrap;
   box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
 .ohlc b { font-weight: 500; color: var(--fg); text-align: right; }
 .ohlc .up { color: var(--up); } .ohlc .down { color: var(--down); }
 .ohlc .v1 { border-top: 1px solid var(--line); margin-top: 2px; padding-top: 2px; }
 
 /* Level II and Time & Sales */
-.msg { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; color: var(--muted); font-size: 13px; zoom: var(--scale); pointer-events: none; }
+.msg { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; color: var(--muted); font-size: 13px; zoom: var(--ts); pointer-events: none; }
 .msg.err { color: var(--fg); }
 .simnote { position: sticky; top: 0; z-index: 1; padding: 2px 6px; font-family: system-ui, sans-serif; font-size: .84em; color: var(--muted); background: var(--head); border-bottom: 1px solid var(--line); }
 /* --tsize is the panel's own text size (Text size in its menu); the rows and columns grow with it */
@@ -444,6 +463,9 @@ html.nobar .showbar { display: inline-flex; }
 .zoomctl button:hover:not(:disabled) { background: var(--hover); }
 .zoomctl .zlabel { font-size: 11px; min-width: 42px; justify-content: center; font-variant-numeric: tabular-nums; color: var(--muted); padding: 0 4px; border-inline: 1px solid var(--line); }
 .zoomctl button:disabled { opacity: .35; cursor: default; }
+.tsize { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px; font-size: 14px; }
+.tsize small { display: block; color: var(--muted); font-size: 11px; margin-top: 1px; }
+.tsize .zoomctl button { font-size: 13px; }
 @media (max-width: 560px) {
   .bar { gap: 5px; } .feed { padding: 3px 7px; } .seg button { padding: 0 8px; }
   .zoomctl button { padding: 0 8px; } .zoomctl .zlabel { min-width: 38px; font-size: 10px; }
@@ -517,7 +539,9 @@ html.nobar .showbar { display: inline-flex; }
 .wcolmenu .check { width: 26px; height: 16px; } .wcolmenu .check::after { width: 12px; height: 12px; } .wcolmenu .check.on::after { transform: translateX(10px); }
 
 /* app zoom: scale the interface text and controls; chart canvases stay at native size and scale their own text */
-.bar, .tabs, .th, .tbl, .fund, .wl, .legend, .hint, .edit .mid, .side-add, .zin, .toast { zoom: var(--scale); }
+.bar, .tabs, .edit .mid, .side-add, .zin, .toast { zoom: var(--scale); }
+/* Text size (Chart settings) makes the text inside panels bigger or smaller without changing the zoom. */
+.th, .tbl, .fund, .wl, .legend, .hint { zoom: var(--ts); }
 
 /* drawings, alerts, saved layouts */
 .draw-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; width: 100%; height: 100%; }
@@ -536,8 +560,8 @@ html.nobar .showbar { display: inline-flex; }
 .tile.hlzoom .body { touch-action: none; }
 .hlband { position: absolute; top: 0; z-index: 3; pointer-events: none; background: color-mix(in srgb, var(--accent) 18%, transparent); border-inline: 1px solid var(--accent); }
 .zoomreset {
-  position: absolute; top: 6px; z-index: 5; height: calc(24px * var(--scale)); padding: 0 calc(9px * var(--scale)); border-radius: 6px;
-  border: 1px solid var(--line); background: var(--head); font-size: calc(12px * var(--scale)); font-weight: 600;
+  position: absolute; top: 6px; z-index: 5; height: calc(24px * var(--ts)); padding: 0 calc(9px * var(--ts)); border-radius: 6px;
+  border: 1px solid var(--line); background: var(--head); font-size: calc(12px * var(--ts)); font-weight: 600;
 }
 #settingsBtn .caret { width: 9px; height: 9px; color: var(--muted); }
 .bell { position: relative; }
@@ -626,6 +650,12 @@ html.nobar .showbar { display: inline-flex; }
 @media (prefers-reduced-motion: reduce) { .feed i { animation: none; } }
 </style>
 
+<div class="tbar" id="tbar">
+  <button class="feed" id="tbFeed" data-state="demo" aria-label="Data source"><i></i><span class="lbl">Demo data</span></button>
+  <span class="tname" id="tbName"></span>
+  <span class="zoomctl app" role="group" aria-label="Zoom"></span>
+  <span class="zoomctl tctl" role="group" aria-label="Text size"></span>
+</div>
 <header class="bar">
   <div class="brand">Multi<span>chart</span></div>
   <button class="feed" id="feedBtn" data-state="demo" aria-label="Data source"><i></i><span class="lbl">Demo data</span></button>
@@ -651,7 +681,7 @@ html.nobar .showbar { display: inline-flex; }
     <span class="lbl">Chart settings</span>
     <svg class="caret" viewBox="0 0 10 10" fill="currentColor"><path d="M1.5 3h7L5 7.5z"/></svg>
   </button>
-  <span class="zoomctl" id="zoomctl" role="group" aria-label="Zoom"></span>
+  <span class="zoomctl app" id="zoomctl" role="group" aria-label="Zoom"></span>
 </header>
 <nav class="tabs" id="tabs" aria-label="Workspaces"></nav>
 <button class="showbar" id="showBar" aria-label="Show the top bar" title="Show the top bar">
@@ -938,11 +968,19 @@ let titleBase = document.title;
 function paintTitle() {
   const tag = { live: '🟢 Live', connecting: '🟡 Connecting', error: '🔴 Data problem', demo: '⚪ Demo' }[feed && feed.state];
   document.title = (tag ? tag + ' · ' : '') + titleBase;
+  const n = document.getElementById('tbName');
+  if (n) n.textContent = titleBase;
 }
 function setFeed(state, msg = '') {
   feed = { state, msg };
   paintTitle();
   if (leader) post({ t: 'feed', state, msg });
+  const tb = document.getElementById('tbFeed');
+  if (tb) {
+    tb.dataset.state = state;
+    tb.querySelector('.lbl').textContent = { demo: 'Demo data', connecting: 'Connecting', live: 'Live', error: 'Data problem' }[state];
+    tb.title = msg;
+  }
   const el = document.getElementById('feedBtn');
   if (!el) return;
   el.dataset.state = state;
@@ -3722,6 +3760,7 @@ document.getElementById('settingsBtn').addEventListener('click', e => {
       <button data-zoom="highlight" aria-current="${zoomMode === 'highlight'}"><span>Highlight to zoom <small>drag across a chart</small></span><span class="check ${zoomMode === 'highlight' ? 'on' : ''}"></span></button>
     </div>
     <p class="note">${zoomMode === 'highlight' ? 'Drag across part of a chart to zoom into it, and use the scroll wheel to move through time. On a touchscreen, hold your finger still for a moment and then drag (a quick drag just moves the crosshair). Tap <b>Whole day</b> on the chart to go back.' : 'Pinch to zoom and drag to scroll back in time.'}</p>
+    <div class="tsize"><span>Text size <small>prices on the charts and text in panels; − + in the top bar zoom everything</small></span><span class="zoomctl tctl"></span></div>
     <hr>
     <div class="menu">
       <button data-a="volsep"><span>Separate volume chart</span><span class="check ${volSep ? 'on' : ''}"></span></button>
@@ -3742,6 +3781,7 @@ document.getElementById('settingsBtn').addEventListener('click', e => {
       setZoomMode(b.dataset.zoom); closePop();
       toast(zoomMode === 'highlight' ? 'Highlight to zoom is on. Drag across a chart to zoom in, then tap <b>Whole day</b> to go back.' : 'Pinch to zoom is on.');
     });
+    renderTextCtl();
     p.querySelector('[data-a=volsep]').onclick = () => { closePop(); setVolSep(!volSep); };
     p.querySelector('[data-a=qtf]').onclick = () => { closePop(); qtfOn = !qtfOn; try { localStorage.setItem(QTF_KEY, qtfOn ? '1' : '0'); } catch (e) {} paintQuicks(); };
     p.querySelector('[data-a=desk]').onclick = () => openDeskSetup();
@@ -3779,8 +3819,8 @@ const GUIDE = [
     ['Tab 1  +', 'Your tabs. Tap the open tab to rename, duplicate, pop out or close it. <b>+</b> makes a new tab.'],
     ['Full / Charts only', '<b>Charts only</b> hides everything except the charts. <b>Full</b> shows every panel again.'],
     ['Alerts', 'Your price alerts: see them, delete them, or clear the ones that already hit.'],
-    ['Chart settings', 'Zoom style, layouts, colors, picture-in-picture, this guide and more.'],
-    ['−  Auto  +', 'Makes the whole app smaller or bigger. Each tab keeps its own zoom, so zooming one tab leaves the others alone. Tap the middle to go back to <b>Auto</b>.']
+    ['Chart settings', 'Zoom style, <b>Text size</b> (bigger chart prices and panel text without zooming the whole app), layouts, colors, picture-in-picture, this guide and more.'],
+    ['−  Auto  +', 'Makes the whole app smaller or bigger. Each tab keeps its own zoom, so zooming one tab leaves the others alone. Tap the middle to go back to <b>Auto</b>. If the text gets too small when zoomed out, raise <b>Text size</b> in Chart settings.']
   ] },
   { t: 'A chart panel', p: 'The header across the top of every chart:', d: [
     ['SPY ▾', 'The ticker. Tap it and just start typing: the old one is highlighted, and after you press Enter the box closes and the new ticker stays highlighted, so you can just type the next one and the box opens again, and matching tickers show up as you type (with Schwab connected, every listed and OTC symbol, also by company name). Your recent tickers are below.'],
@@ -3915,11 +3955,18 @@ function placeTabs() {
 let placeQueued = false;
 addEventListener('resize', () => { if (!placeQueued) { placeQueued = true; requestAnimationFrame(() => { placeQueued = false; placeTabs(); }); } });
 function renderZoom() {
-  const z = document.getElementById('zoomctl');
-  z.innerHTML = `<button id="zoomOut" aria-label="Zoom out" ${uiScale() <= ZMIN + 0.001 ? 'disabled' : ''}>−</button><button class="zlabel" id="zoomLabel" title="Tap to fit this screen automatically">${scalePref === 'auto' ? 'Auto' : Math.round(uiScale() * 100) + '%'}</button><button id="zoomIn" aria-label="Zoom in" ${uiScale() >= ZMAX - 0.001 ? 'disabled' : ''}>+</button>`;
-  z.querySelector('#zoomOut').onclick = () => setScale(uiScale() - 0.1);
-  z.querySelector('#zoomIn').onclick = () => setScale(uiScale() + 0.1);
-  z.querySelector('#zoomLabel').onclick = () => setScale('auto');
+  document.querySelectorAll('.zoomctl.app').forEach(z => {
+    z.innerHTML = `<button data-z="-1" aria-label="Zoom out" ${uiScale() <= ZMIN + 0.001 ? 'disabled' : ''}>−</button><button class="zlabel" data-z="0" title="Tap to fit this screen automatically">${scalePref === 'auto' ? 'Auto' : Math.round(uiScale() * 100) + '%'}</button><button data-z="1" aria-label="Zoom in" ${uiScale() >= ZMAX - 0.001 ? 'disabled' : ''}>+</button>`;
+    z.querySelectorAll('button').forEach(b => b.onclick = () => { const d = +b.dataset.z; setScale(d ? uiScale() + d * 0.1 : 'auto'); });
+  });
+  renderTextCtl();
+}
+// Text size buttons: in Chart settings, and up in the desktop app's title bar.
+function renderTextCtl() {
+  document.querySelectorAll('.zoomctl.tctl').forEach(z => {
+    z.innerHTML = `<button data-t="-1" aria-label="Smaller text" title="Smaller text" ${textSize <= TMIN + 0.001 ? 'disabled' : ''}>A−</button><button class="zlabel" data-t="0" title="Text size (tap for normal)">${Math.round(textSize * 100)}%</button><button data-t="1" aria-label="Bigger text" title="Bigger text" ${textSize >= TMAX - 0.001 ? 'disabled' : ''}>A+</button>`;
+    z.querySelectorAll('button').forEach(b => b.onclick = () => { const d = +b.dataset.t; setTextSize(d ? textSize + d * 0.1 : 1); });
+  });
 }
 
 /* ---------- app zoom ---------- */
@@ -3944,7 +3991,19 @@ function autoScale() {
   return w < 380 ? 0.85 : w < 520 ? 0.92 : w < 1700 ? 1 : w < 2300 ? 1.15 : 1.3;
 }
 function uiScale() { return scalePref === 'auto' ? autoScale() : scalePref; }
-function chartFont() { return Math.round(11 * uiScale()); }
+// Text size: a second dial for the text inside panels and charts only, so a zoomed-out layout stays
+// readable. It is this device's own, like the zoom.
+const TEXT_KEY = 'multichart-text-v1', TMIN = 0.7, TMAX = 2;
+let textSize = 1;
+try { const v = JSON.parse(localStorage.getItem(TEXT_KEY)); if (typeof v === 'number' && v >= TMIN && v <= TMAX) textSize = v; } catch (e) {}
+function chartFont() { return Math.max(7, Math.round(11 * uiScale() * textSize)); }
+function setTextSize(v) {
+  textSize = Math.round(Math.max(TMIN, Math.min(TMAX, v)) * 10) / 10;
+  try { localStorage.setItem(TEXT_KEY, JSON.stringify(textSize)); } catch (e) {}
+  paintedScale = null; paintScale();
+  tiles.forEach(t => t.roomTop && t.roomTop());
+  renderTextCtl();
+}
 function setScale(v) {
   scalePref = v === 'auto' ? 'auto' : Math.round(Math.max(ZMIN, Math.min(ZMAX, v)) * 10) / 10;
   const id = scaleTab();
@@ -3959,6 +4018,7 @@ function paintScale() {
   if (s === paintedScale) return false;
   paintedScale = s;
   document.documentElement.style.setProperty('--scale', s);
+  document.documentElement.style.setProperty('--tz', textSize);
   tiles.forEach(t => { if (t.chart) { [t.chart, t.vchart].forEach(c => c && c.applyOptions({ layout: { fontSize: chartFont() } })); t.markKey = null; } });
   return true;
 }
@@ -4583,6 +4643,7 @@ function openData() {
   };
   $('dsForget').onclick = () => { applyData({ mode: 'demo', key: '', secret: '' }); openData(); };
 }
+document.getElementById('tbFeed').onclick = () => document.getElementById('feedBtn').click();
 document.getElementById('feedBtn').addEventListener('click', () => { reviveStream(true); if (sheet.hidden || sheet.dataset.kind !== 'data') openData(); else sheet.hidden = true; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') sheet.hidden = true; });
 applyColors();
@@ -4941,6 +5002,7 @@ addEventListener('storage', e => {
     case DRAW_KEY: drawings = j && typeof j === 'object' ? j : {}; charts(); break;
     case WL_KEY: if (j && Array.isArray(j.lists)) { wlists = j.lists.filter(l => l && l.id && Array.isArray(l.syms)); paintLists(); } break;
     case COLOR_KEY: colors = j && typeof j === 'object' ? j : {}; applyColors(); break;
+    case TEXT_KEY: if (typeof j === 'number') setTextSize(j); break;
     case SCALE_KEY: if (okScale(j)) { baseScale = j; scalePref = prefFor(scaleTab()); applyScale(); } break;
     case TAB_SCALE_KEY: tabScales = j && typeof j === 'object' ? j : {}; scalePref = prefFor(scaleTab()); applyScale(); break;
     case SAVED_KEY: savedLayouts = Array.isArray(j) ? j : []; break;
@@ -4959,7 +5021,7 @@ let installAsk = null;
 // The desktop setup travels through your Schwab helper: the main desktop window saves its layout and settings
 // there when it closes (and every few minutes while open), and any device can open it from Chart settings.
 // The connection (helper address and password) and the zoom stay each device's own.
-const SETUP_SKIP = ['multichart-data-v1', 'multichart-scale-v1', 'multichart-scale-tabs-v1'];
+const SETUP_SKIP = ['multichart-data-v1', 'multichart-scale-v1', 'multichart-scale-tabs-v1', 'multichart-text-v1'];
 function setupData() {
   save();
   const all = {};
