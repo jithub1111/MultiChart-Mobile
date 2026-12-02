@@ -4970,8 +4970,18 @@ if (popTab && canPopOut) {
   };
   // A browser that can't place a window on another monitor puts it on this one; move it there now.
   const t = tabs.find(x => x.id === popTab);
-  if (t && t.win && (screenX !== t.win.x || screenY !== t.win.y)) try { moveTo(t.win.x, t.win.y); resizeTo(t.win.ow || t.win.w, t.win.oh || t.win.h); } catch (e) {}
-  setTimeout(() => { notePos(); setInterval(notePos, 2000); addEventListener('resize', notePos); addEventListener('pagehide', notePos); }, 1500);
+  // Then set the outside size it had last time (ow/oh; older saves kept it in w/h). The size asked for when
+  // opening is only a first guess: page zoom and display scaling can make it come out bigger or smaller.
+  const fit = () => {
+    if (!t || !t.win) return;
+    const ow = t.win.ow || t.win.w, oh = t.win.oh || t.win.h;
+    try {
+      if (screenX !== t.win.x || screenY !== t.win.y) moveTo(t.win.x, t.win.y);
+      if (Math.abs(outerWidth - ow) > 2 || Math.abs(outerHeight - oh) > 2) resizeTo(ow, oh);
+    } catch (e) {}
+  };
+  fit(); setTimeout(fit, 400);
+  setTimeout(() => { notePos(); setInterval(notePos, 2000); addEventListener('resize', notePos); addEventListener('pagehide', notePos); }, 2000);
 } else if (canPopOut) {
   addEventListener('pagehide', () => {
     if (restoring) return;
