@@ -4873,7 +4873,9 @@ function popOut(i, restoring) {
   if (!restoring && screen.isExtended && window.getScreenDetails) getScreenDetails().catch(() => {});
   save();
   const at = t.win ? `width=${t.win.w},height=${t.win.h},left=${t.win.x},top=${t.win.y}` : `width=${w},height=${h},left=${screenX + 60},top=${screenY + 60}`;
-  const win = open(location.pathname + '?win=' + encodeURIComponent(t.id), 'multichart-' + t.id, 'popup,' + at);
+  // The &v= stamp makes the browser fetch the page fresh, so a popped-out window never runs an older
+  // cached copy than the main window.
+  const win = open(location.pathname + '?win=' + encodeURIComponent(t.id) + '&v=' + Date.now(), 'multichart-' + t.id, 'popup,' + at);
   if (!win) return restoring ? false : toast('The browser blocked the new window. Allow pop-ups for this site, then try again.');
   popWins[t.id] = win; outTabs.add(t.id);
   // If the window never opens properly, the tab comes back here.
@@ -4899,13 +4901,15 @@ if (popTab && canPopOut) {
   let lastPos = '';
   const notePos = () => {
     const t = tabs.find(x => x.id === popTab);
-    const pos = { x: screenX, y: screenY, w: outerWidth, h: outerHeight }, k = JSON.stringify(pos);
+    // w/h are the inside size, which is what opening a window asks for; ow/oh (with the frame) are for
+    // resizeTo. Saving the outside size made the window a frame bigger every time it reopened.
+    const pos = { x: screenX, y: screenY, w: innerWidth, h: innerHeight, ow: outerWidth, oh: outerHeight }, k = JSON.stringify(pos);
     if (!t || k === lastPos) return;
     lastPos = k; t.win = pos; save();
   };
   // A browser that can't place a window on another monitor puts it on this one; move it there now.
   const t = tabs.find(x => x.id === popTab);
-  if (t && t.win && (screenX !== t.win.x || screenY !== t.win.y)) try { moveTo(t.win.x, t.win.y); resizeTo(t.win.w, t.win.h); } catch (e) {}
+  if (t && t.win && (screenX !== t.win.x || screenY !== t.win.y)) try { moveTo(t.win.x, t.win.y); resizeTo(t.win.ow || t.win.w, t.win.oh || t.win.h); } catch (e) {}
   setTimeout(() => { notePos(); setInterval(notePos, 2000); addEventListener('resize', notePos); addEventListener('pagehide', notePos); }, 1500);
 } else if (canPopOut) {
   addEventListener('pagehide', () => {
