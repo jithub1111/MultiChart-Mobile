@@ -4873,7 +4873,9 @@ function popOut(i, restoring) {
   if (!restoring && screen.isExtended && window.getScreenDetails) getScreenDetails().catch(() => {});
   save();
   const at = t.win ? `width=${t.win.w},height=${t.win.h},left=${t.win.x},top=${t.win.y}` : `width=${w},height=${h},left=${screenX + 60},top=${screenY + 60}`;
-  const win = open(location.pathname + '?win=' + encodeURIComponent(t.id), 'multichart-' + t.id, 'popup,' + at);
+  // The &v= stamp makes the browser fetch the page fresh, so a popped-out window never runs an older
+  // cached copy than the main window.
+  const win = open(location.pathname + '?win=' + encodeURIComponent(t.id) + '&v=' + Date.now(), 'multichart-' + t.id, 'popup,' + at);
   if (!win) return restoring ? false : toast('The browser blocked the new window. Allow pop-ups for this site, then try again.');
   popWins[t.id] = win; outTabs.add(t.id);
   // If the window never opens properly, the tab comes back here.
