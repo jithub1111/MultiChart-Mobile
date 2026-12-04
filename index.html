@@ -1321,12 +1321,13 @@ async function loadSchwab(s) {
     years(21).catch(() => years(6))  // 20 years of daily bars (a little over, for the 20Y view); 6 if Schwab won't go that far
   ]);
   const m1 = candles(m);
-  await addEarly(s.sym, m1);
+  if (!isFut(s.sym)) await addEarly(s.sym, m1);  // futures already trade around the clock
   settle(s, m1, candles(d, true), `No data for ${s.sym}. Check the symbol.`);
   try {
     const j = await helper(`/quotes?symbols=${encodeURIComponent(s.sym)}&fields=quote,reference`);
     const qt = j[s.sym] && j[s.sym].quote, ref = j[s.sym] && j[s.sym].reference;
     if (ref) s.exch = exchName(ref.exchangeName || ref.exchange);
+    if (ref && ref.futureActiveSymbol) { s.fut = ref.futureActiveSymbol; futAlias[s.fut] = s.sym; }
     if (qt) { s.qb = qt.bidPrice; s.qa = qt.askPrice; if (qt.securityStatus) s.status = String(qt.securityStatus); }
   } catch (e) {}
 }
@@ -1358,7 +1359,13 @@ async function addEarly(sym, m1) {
 let earlyWarned = false;
 
 let sInfo = null, sReq = 1, sKeys = {}, schwabUntil = 0;
-const S_SUBS = [['LEVELONE_EQUITIES', '0,1,2,3,4,5,8,9,10,11,12,17,18,19,20,21,32,35,42'], ['CHART_EQUITY', '0,1,2,3,4,5,6,7,8'], ['NASDAQ_BOOK', '0,1,2,3'], ['NYSE_BOOK', '0,1,2,3']];
+const S_SUBS = [['LEVELONE_EQUITIES', '0,1,2,3,4,5,8,9,10,11,12,17,18,19,20,21,32,35,42'], ['CHART_EQUITY', '0,1,2,3,4,5,6,7,8'], ['NASDAQ_BOOK', '0,1,2,3'], ['NYSE_BOOK', '0,1,2,3'],
+  ['LEVELONE_FUTURES', '0,1,2,3,4,5,8,9,10,11,12,13,14,18,19,22'], ['CHART_FUTURES', '0,1,2,3,4,5,6']];
+// Futures (/BTC, /ES...) stream on their own services. Schwab names the live contract (/BTCZ25) as well as
+// the root, so both are asked for and either one feeds the chart (futAlias maps the contract to the root).
+const isFut = sym => sym[0] === '/';
+const futAlias = {};
+const futKeys = syms => syms.flatMap(x => { const st = stores[x]; return st && st.fut ? [x, st.fut] : [x]; });
 function sSend(sock, service, command, parameters) {
   sock.send(JSON.stringify({ requests: [{ requestid: String(sReq++), service, command, SchwabClientCustomerId: sInfo.schwabClientCustomerId, SchwabClientCorrelId: sInfo.schwabClientCorrelId, parameters }] }));
 }
@@ -1367,7 +1374,10 @@ function syncSchwab() {
   others().forEach(o => { charts.push(...o.charts); watch.push(...o.watch); });  // what the other windows show
   S_SUBS.forEach(([svc, fields]) => {
     // Watchlist tickers only need prices (Level I); charts also get minute bars and the book.
-    const keys = [...new Set(svc === 'LEVELONE_EQUITIES' ? [...charts, ...watch] : charts)].sort().join(',');
+    const fut = /FUTURES$/.test(svc), mine = list => list.filter(x => isFut(x) === fut);
+    let want = /^LEVELONE/.test(svc) ? [...mine(charts), ...mine(watch)] : /_BOOK$/.test(svc) ? mine(charts).filter(() => !fut) : mine(charts);
+    if (fut) want = futKeys(want);
+    const keys = [...new Set(want)].sort().join(',');
     if (keys === (sKeys[svc] || '')) return;
     if (keys) sSend(ws, svc, 'SUBS', { keys, fields }); else sSend(ws, svc, 'UNSUBS', { keys: sKeys[svc] });
     sKeys[svc] = keys;
@@ -1435,6 +1445,7 @@ async function openSchwab() {
   };
 }
 function onSchwabData(d) {
+  if (/FUTURES$/.test(d.service)) return onFutures(d);
   (d.content || []).forEach(c => {
     if (d.service === 'LEVELONE_EQUITIES' && quotes.has(c.key)) setQuote(quotes.get(c.key), { bid: c[1], ask: c[2], last: c[3], vol: c[8], close: c[12], chg: c[18], pct: c[42], high: c[10], low: c[11], open: c[17], hi52: c[19], lo52: c[20], pe: c[21] });
     if (d.service === 'LEVELONE_EQUITIES' && quotes.has(c.key) && c[32] != null) quotes.get(c.key).status = String(c[32]);
@@ -1470,6 +1481,34 @@ function onSchwabData(d) {
       };
       s.book = { bids: c[2] ? side(c[2]) : (s.realBook ? s.book.bids : []), asks: c[3] ? side(c[3]) : (s.realBook ? s.book.asks : []) };
       s.realBook = true;
+    }
+  });
+}
+// LEVELONE_FUTURES: 1 bid, 2 ask, 3 last, 8 volume, 9 last size, 11 trade time, 12 high, 13 low,
+// 14 prior close, 18 open, 19 change, 22 status. CHART_FUTURES: 1 time, 2-5 OHLC, 6 volume.
+function onFutures(d) {
+  (d.content || []).forEach(c => {
+    const sym = futAlias[c.key] || c.key;
+    if (d.service === 'LEVELONE_FUTURES' && quotes.has(sym)) setQuote(quotes.get(sym), { bid: c[1], ask: c[2], last: c[3], vol: c[8], close: c[14], chg: c[19], pct: c[19] != null && c[14] ? c[19] / c[14] * 100 : undefined, high: c[12], low: c[13], open: c[18] });
+    const s = stores[sym];
+    if (!s || !s.live || !s.ready) return;
+    if (d.service === 'LEVELONE_FUTURES') {
+      if (c[1] != null) s.qb = c[1];
+      if (c[2] != null) s.qa = c[2];
+      if (s.qb > 0 && s.qa >= s.qb) { s.bid = s.qb; s.ask = s.qa; }
+      if (c[22] != null) s.status = String(c[22]);
+      const l1 = s.l1 || (s.l1 = {});
+      const fresh = c[11] != null && c[11] !== l1.t;
+      if (c[3] != null) l1.p = c[3];
+      if (c[9] != null) l1.z = c[9];
+      if (c[11] != null) l1.t = c[11];
+      if (fresh && l1.p != null) addTrade(s, l1.t, l1.p, l1.z || 0);
+    } else if (c[1] != null) {
+      const t = etSec(c[1]), bar = { time: t, open: c[2], high: c[3], low: c[4], close: c[5], volume: c[6] };
+      let i = s.m1.length - 1;
+      while (i >= 0 && s.m1[i].time > t) i--;
+      if (i >= 0 && s.m1[i].time === t) s.m1[i] = bar; else s.m1.splice(i + 1, 0, bar);
+      if (s.m1[s.m1.length - 1] !== bar) reloadSym(s.sym, true);
     }
   });
 }
