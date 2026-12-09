@@ -1094,7 +1094,45 @@ function exchName(x) {
   if (/BATS|CBOE|^Z$/.test(u)) return 'CBOE';
   return u.length <= 8 ? u : u.slice(0, 8);
 }
+// Overnight (8 PM-4 AM ET) candles. Schwab's history leaves the overnight session out, but its live feed
+// can send overnight trades. The candles built from them while the app is open are kept on this device
+// for 3 days, so they are still there after a reload or the next morning.
+const NIGHT_KEY = 'multichart-night-v1', NIGHT_DAYS = 3;
+const isNight = t => { const sec = t % 86400; return sec < 4 * 3600 || sec >= 20 * 3600; };
+let nightTimer = null;
+const nightDirty = new Set();
+function nightRead() { try { return JSON.parse(localStorage.getItem(NIGHT_KEY)) || {}; } catch (e) { return {}; } }
+function noteNight(s, t) {
+  if (!isNight(t) || isFut(s.sym) || dataCfg.mode !== 'schwab') return;
+  nightDirty.add(s.sym);
+  if (!nightTimer) nightTimer = setTimeout(saveNight, 20000);
+}
+function saveNight() {
+  nightTimer = null;
+  const all = nightRead(), cut = etSec(Date.now()) - NIGHT_DAYS * 86400;
+  nightDirty.forEach(sym => {
+    const st = stores[sym];
+    if (!st) return;
+    const old = (all[sym] || []).filter(b => b.time > cut), mine = st.m1.filter(b => b.time > cut && isNight(b.time));
+    const by = new Map(old.map(b => [b.time, b]));
+    mine.forEach(b => by.set(b.time, { time: b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume }));
+    all[sym] = [...by.values()].sort((a, b) => a.time - b.time);
+  });
+  nightDirty.clear();
+  for (const k of Object.keys(all)) { all[k] = all[k].filter(b => b.time > cut); if (!all[k].length) delete all[k]; }
+  try { localStorage.setItem(NIGHT_KEY, JSON.stringify(all)); } catch (e) {}
+}
+addEventListener('pagehide', () => { if (nightTimer) { clearTimeout(nightTimer); saveNight(); } });
+// Puts saved overnight candles back into freshly loaded minute history, where it has none of its own.
+function addNight(sym, m1) {
+  if (dataCfg.mode !== 'schwab' || isFut(sym)) return m1;
+  const saved = nightRead()[sym];
+  if (!saved || !saved.length) return m1;
+  const have = new Set(m1.map(b => b.time)), add = saved.filter(b => !have.has(b.time));
+  return add.length ? [...m1, ...add].sort((a, b) => a.time - b.time) : m1;
+}
 function settle(s, m1, daily, emptyMsg) {
+  m1 = addNight(s.sym, m1);
   if (!m1.length && !daily.length) throw new DataError(emptyMsg, 'empty');
   s.m1 = m1;
   scrub(s);
@@ -1178,6 +1216,7 @@ function addTrade(s, ms, price, size, tapeOnly) {
   if (lb && lb.time === min) { lb.high = Math.max(lb.high, price); lb.low = Math.min(lb.low, price); lb.close = price; lb.volume += size; }
   else if (!lb || min > lb.time) s.m1.push({ time: min, open: price, high: price, low: price, close: price, volume: size });
   else return; // a late print for an older minute: the full-market bars will cover it
+  noteNight(s, min);
   const ld = s.daily[s.daily.length - 1];
   if (ld && ld.time === day) { ld.high = Math.max(ld.high, price); ld.low = Math.min(ld.low, price); ld.close = price; ld.volume += size; }
   else if (!ld || day > ld.time) { s.prevClose = ld ? ld.close : price; s.daily.push({ time: day, open: price, high: price, low: price, close: price, volume: size }); }
@@ -1469,6 +1508,7 @@ function onSchwabData(d) {
       let i = s.m1.length - 1;
       while (i >= 0 && s.m1[i].time > t) i--;
       if (i >= 0 && s.m1[i].time === t) s.m1[i] = bar; else s.m1.splice(i + 1, 0, bar);
+      noteNight(s, t);
       if (scrub(s, i - 3) || s.m1[s.m1.length - 1] !== bar) reloadSym(s.sym, true);
     } else if (/_BOOK$/.test(d.service)) {
       const side = levels => {
