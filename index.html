@@ -1444,6 +1444,16 @@ async function openSchwab() {
     wsTimer = setTimeout(openStream, Math.min(30000, 2000 * 2 ** wsTries++));
   };
 }
+// One book from several: every order sorted best price first (bigger size first at a price), with the
+// color level counted again over the merged prices.
+function mergeBooks(list) {
+  const side = (key, dir) => {
+    const all = list.flatMap(b => b[key]).sort((a, b) => dir * (a.price - b.price) || b.size - a.size);
+    let lv = -1, p = null;
+    return all.map(o => { if (o.price !== p) { p = o.price; lv++; } return { ...o, lv }; }).filter(o => o.lv < 12);
+  };
+  return { bids: side('bids', -1), asks: side('asks', 1) };
+}
 function onSchwabData(d) {
   if (/FUTURES$/.test(d.service)) return onFutures(d);
   (d.content || []).forEach(c => {
@@ -1479,7 +1489,11 @@ function onSchwabData(d) {
         });
         return out;
       };
-      s.book = { bids: c[2] ? side(c[2]) : (s.realBook ? s.book.bids : []), asks: c[3] ? side(c[3]) : (s.realBook ? s.book.asks : []) };
+      // Schwab sends the Nasdaq book and the NYSE book separately. Each one's latest is kept and the two are
+      // merged, so one arriving never wipes out the other (the book used to flip between them).
+      const bk = s.books || (s.books = {}), was = bk[d.service] || { bids: [], asks: [] };
+      bk[d.service] = { bids: c[2] ? side(c[2]) : was.bids, asks: c[3] ? side(c[3]) : was.asks };
+      s.book = mergeBooks(Object.values(bk));
       s.realBook = true;
     }
   });
