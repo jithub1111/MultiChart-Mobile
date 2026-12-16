@@ -343,6 +343,22 @@ html.nobar .showbar { display: inline-flex; }
 .l2style { display: flex; margin: 0 4px 6px; }
 .l2style button { flex: 1; }
 .tape .r { grid-template-columns: 9ch minmax(0, 1fr) 7ch; border-bottom: 1px solid var(--grid); }
+/* Active Trader ladder */
+.ladder .r { grid-template-columns: minmax(6ch, 1.2fr) minmax(4ch, .8fr) minmax(7ch, 1fr) 9ch minmax(7ch, 1fr) minmax(4ch, .8fr); gap: 0; padding: 0; border-bottom: 1px solid var(--grid); cursor: pointer; }
+.ladder .r > span { padding: 1px 5px; text-align: right; }
+.ladder .r.hd { cursor: default; } .ladder .r.hd > span { text-align: center; }
+.ladder .vol { position: relative; text-align: left !important; color: var(--muted); }
+.ladder .vol i { position: absolute; left: 0; top: 1px; bottom: 1px; background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.ladder .vol em { position: relative; font-style: normal; }
+.ladder .bs { background: color-mix(in srgb, var(--up) 14%, transparent); color: var(--up); }
+.ladder .as { background: color-mix(in srgb, var(--down) 14%, transparent); color: var(--down); }
+.ladder .px { text-align: center !important; background: var(--head); }
+.ladder .ob:hover, .ladder .bs:hover { background: color-mix(in srgb, var(--up) 35%, transparent); }
+.ladder .os:hover, .ladder .as:hover { background: color-mix(in srgb, var(--down) 35%, transparent); }
+.ladder .bbo-b .bs { background: color-mix(in srgb, var(--up) 40%, transparent); color: var(--fg); font-weight: 700; }
+.ladder .bbo-a .as { background: color-mix(in srgb, var(--down) 40%, transparent); color: var(--fg); font-weight: 700; }
+.ladder .lastp .px { background: var(--fg); color: var(--bg); font-weight: 700; }
+.ladder .hi .px { box-shadow: inset 0 2px 0 var(--up); } .ladder .lo .px { box-shadow: inset 0 -2px 0 var(--down); }
 .tape .buy { color: var(--ts-buy); } .tape .sell { color: var(--ts-sell); } .tape .mid { color: var(--ts-mid); }
 .tape .big { font-weight: 700; }
 @container (max-width: 380px) {
@@ -1548,7 +1564,7 @@ const ICON = {
   draw: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 13.5l11-9"/><circle cx="2.5" cy="13.5" r="1.3" fill="currentColor"/><circle cx="13.5" cy="4.5" r="1.3" fill="currentColor"/><path d="M1.5 8h4M10.5 12h4" stroke-dasharray="1.5 1.5"/></svg>',
   popout: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 2.5h4.5V7M13.5 2.5L7.5 8.5M11.5 9.5v4h-9v-9h4"/></svg>'
 };
-const KINDS = { chart: 'Chart', l2: 'Level II', ts: 'Time & Sales', lts: 'Level II + T&S', fund: 'Fundamentals', watch: 'Watchlist' };
+const KINDS = { chart: 'Chart', l2: 'Level II', ts: 'Time & Sales', lts: 'Level II + T&S', fund: 'Fundamentals', watch: 'Watchlist', at: 'Active Trader' };
 const MONO = "'JetBrains Mono', ui-monospace, monospace", TOS_FONT = "'Open Sans', 'Segoe UI', system-ui, sans-serif";
 // TOS Theme Full also draws the chart the way thinkorswim does: dotted grid, plain sans-serif labels
 // in bright text, solid volume bars, dashed lines between days, and no dotted line at the last price.
@@ -2575,6 +2591,46 @@ class Tile {
     this.load();
   }
   get intraday() { return typeof TF[this.cell.tf] === 'number'; }
+  // Active Trader: thinkorswim's price ladder. One row per price step around the last price: the book's bid
+  // and ask sizes at each price, today's volume traded there, and the last price, high and low marked.
+  // The ladder keeps the last price in the middle unless you have scrolled it in the last few seconds.
+  paintLadder(s, d, box) {
+    const p = last(s), step = p < 1 ? 0.0001 : 0.01, dp = p < 1 ? 4 : 2, N = 60;
+    const key = x => Math.round(x / step);
+    const bid = new Map(), ask = new Map(), vol = new Map();
+    s.book.bids.forEach(o => bid.set(key(o.price), (bid.get(key(o.price)) || 0) + o.size));
+    s.book.asks.forEach(o => ask.set(key(o.price), (ask.get(key(o.price)) || 0) + o.size));
+    const lt = s.m1.length ? s.m1[s.m1.length - 1].time : 0, today = lt - lt % 86400;
+    let hi = -Infinity, lo = Infinity, vmax = 1;
+    for (let i = s.m1.length - 1; i >= 0 && s.m1[i].time >= today; i--) {
+      const b = s.m1[i], k = key(b.close), v = (vol.get(k) || 0) + b.volume;
+      vol.set(k, v); if (v > vmax) vmax = v;
+      hi = Math.max(hi, b.high); lo = Math.min(lo, b.low);
+    }
+    const mid = key(p), kb = key(s.bid), ka = key(s.ask), khi = key(hi), klo = key(lo);
+    if (this.atTop == null || Math.abs(mid - (this.atTop - N / 2)) > N / 2 - 6) this.atTop = mid + N / 2;
+    let html = `<div class="ladder"><div class="r hd"><span>Volume</span><span>Buy</span><span>Bid size</span><span>Price</span><span>Ask size</span><span>Sell</span></div>`;
+    for (let k = this.atTop; k > this.atTop - N; k--) {
+      const v = vol.get(k) || 0, b = bid.get(k), a = ask.get(k);
+      const cls = [k === mid ? 'lastp' : '', k === kb ? 'bbo-b' : '', k === ka ? 'bbo-a' : '', k === khi ? 'hi' : '', k === klo ? 'lo' : ''].join(' ');
+      html += `<div class="r ${cls}" data-k="${k}"><span class="vol">${v ? `<i style="width:${Math.round(v / vmax * 100)}%"></i><em>${fCum(v)}</em>` : ''}</span><span class="ob" data-side="buy"></span><span class="bs">${b ? b.toLocaleString() : ''}</span><span class="px">${(k * step).toFixed(dp)}</span><span class="as">${a ? a.toLocaleString() : ''}</span><span class="os" data-side="sell"></span></div>`;
+    }
+    box.innerHTML = html + '</div>';
+    if (!box.dataset.wired) {
+      box.dataset.wired = '1';
+      box.addEventListener('scroll', () => { if (!this.atSelf) this.atScrolled = Date.now(); this.atSelf = false; }, { passive: true });
+      box.addEventListener('click', e => {
+        const r = e.target.closest('.r[data-k]');
+        if (!r) return;
+        const price = (+r.dataset.k * step), side = e.target.closest('[data-side]') ? e.target.closest('[data-side]').dataset.side : +r.dataset.k <= key(s.bid) ? 'buy' : 'sell';
+        toast(`Order sending isn't connected yet. This would be a <b>${side === 'buy' ? 'buy' : 'sell'}</b> limit at <b>${price.toFixed(dp)}</b>.`);
+      });
+    }
+    if (!(Date.now() - (this.atScrolled || 0) < 5000)) {
+      const row = box.querySelector('.lastp');
+      if (row && box.clientHeight) { const want = Math.max(0, row.offsetTop - box.clientHeight / 2 + row.offsetHeight / 2); if (Math.abs(box.scrollTop - want) > row.offsetHeight) { this.atSelf = true; box.scrollTop = want; } }
+    }
+  }
   paintSize() {
     if (this.cell.tsize > 0 && TEXT_KINDS.includes(this.kind)) this.el.style.setProperty('--tsize', this.cell.tsize); else this.el.style.removeProperty('--tsize');
     this.el.classList.toggle('l2basic', this.cell.l2style === 'basic' && (this.kind === 'l2' || this.kind === 'lts'));
@@ -2932,6 +2988,7 @@ class Tile {
     } else if (this.kind !== 'fund') {
       const [a, b] = this.el.querySelectorAll('.tbl');
       if (this.kind === 'ts') a.innerHTML = tapeHtml(s, d);
+      else if (this.kind === 'at') this.paintLadder(s, d, a);
       else { a.innerHTML = bookHtml(s, d, this.cell); if (b) b.innerHTML = tapeHtml(s, d); }
     }
     const ch = s.prevClose ? p - s.prevClose : 0, pct = s.prevClose ? ch / s.prevClose * 100 : 0, sign = ch >= 0 ? '+' : '', cls = ch >= 0 ? 'up' : 'down';
@@ -3470,7 +3527,7 @@ document.addEventListener('pointerdown', e => { if (!pop.hidden && !pop.contains
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
 
 // Level II and Time & Sales panels each keep their own text size.
-const TEXT_KINDS = ['l2', 'ts', 'lts'], TEXT_SIZES = [0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
+const TEXT_KINDS = ['l2', 'ts', 'lts', 'at'], TEXT_SIZES = [0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
 function tileMenu(anchor, t) {
   const isChart = t.kind === 'chart', can = t.intraday, isMax = maxed === t.cell.id, only = allCells().length < 2;
   openPop(anchor, `
