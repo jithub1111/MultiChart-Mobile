@@ -344,7 +344,7 @@ html.nobar .showbar { display: inline-flex; }
 .l2style button { flex: 1; }
 .tape .r { grid-template-columns: 9ch minmax(0, 1fr) 7ch; border-bottom: 1px solid var(--grid); }
 /* Active Trader ladder */
-.ladder .r { grid-template-columns: minmax(6ch, 1.2fr) minmax(4ch, .8fr) minmax(7ch, 1fr) 9ch minmax(7ch, 1fr) minmax(4ch, .8fr); gap: 0; padding: 0; border-bottom: 1px solid var(--grid); cursor: pointer; }
+.ladder .r { grid-template-columns: minmax(6ch, 1.2fr) minmax(6ch, 1fr) minmax(7ch, 1fr) 9ch minmax(7ch, 1fr) minmax(6ch, 1fr); gap: 0; padding: 0; border-bottom: 1px solid var(--grid); cursor: pointer; }
 .ladder .r > span { padding: 1px 5px; text-align: right; }
 .ladder .r.hd { cursor: default; } .ladder .r.hd > span { text-align: center; }
 .ladder .vol { position: relative; text-align: left !important; color: var(--muted); }
@@ -359,6 +359,39 @@ html.nobar .showbar { display: inline-flex; }
 .ladder .bbo-a .as { background: color-mix(in srgb, var(--down) 40%, transparent); color: var(--fg); font-weight: 700; }
 .ladder .lastp .px { background: var(--fg); color: var(--bg); font-weight: 700; }
 .ladder .hi .px { box-shadow: inset 0 2px 0 var(--up); } .ladder .lo .px { box-shadow: inset 0 -2px 0 var(--down); }
+.atw { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.atw > .tbl { position: relative; inset: auto; flex: 1; min-height: 0; }
+.atbar { zoom: var(--ts); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 4px 6px; border-bottom: 1px solid var(--line); background: var(--head); font-size: calc(11px * var(--tsize, 1)); }
+.atbar select, .atbar input { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px; }
+.atbar .atqty { width: 6ch; text-align: right; font-family: var(--num); }
+.atbar .atctl { display: none; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.atbar.on .atctl { display: contents; }
+.atbar .seg button, .atbar .atb, .atbar .attag { font: inherit; padding: 2px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer; }
+.atbar .seg { display: inline-flex; } .atbar .seg button { border-radius: 0; } .atbar .seg button:first-child { border-radius: 6px 0 0 6px; } .atbar .seg button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+.atbar .seg button[aria-pressed=true] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.atbar .atb.buy { background: color-mix(in srgb, var(--up) 30%, var(--bg)); } .atbar .atb.sell { background: color-mix(in srgb, var(--down) 30%, var(--bg)); }
+.atbar .atb:hover { filter: brightness(1.25); }
+.atbar .atb.arm { background: var(--down); color: #fff; border-color: var(--down); font-weight: 700; }
+.atbar .attag { font-weight: 700; letter-spacing: .05em; }
+.atbar .attag.real { background: var(--down); color: #fff; border-color: var(--down); } .atbar .attag.paper { background: #c79a00; color: #000; border-color: #c79a00; }
+.atbar .atask { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); }
+.atbar .atinfo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.atbar .atpos { margin-left: auto; font-family: var(--num); color: var(--muted); } .atbar .atpos b { color: var(--fg); } .atbar .atpos b.up { color: var(--up); } .atbar .atpos b.down { color: var(--down); }
+.atbar .aterr { color: var(--down); } .atbar .muted, .atbar .atacc { color: var(--muted); }
+.ladder .ord { display: inline-block; padding: 0 4px; border-radius: 4px; font-weight: 700; background: var(--fg); color: var(--bg); cursor: pointer; margin-left: 2px; }
+.ladder .ob .ord { background: var(--up); color: #000; } .ladder .os .ord { background: var(--down); color: #fff; }
+.ladder .ord.stp { background: transparent; color: var(--fg); outline: 1px dashed currentColor; outline-offset: -1px; }
+.ladder .avg .px { outline: 2px solid #f5c400; outline-offset: -2px; }
+.ladder .px { cursor: default; }
+.askd .gpage { padding-top: 16px; }
+.askd .askin { width: 100%; margin: 6px 0 4px; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+.askd .askck { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; font-size: 13px; color: var(--muted); }
+.askd .ordl { font-size: 17px; margin: 0 0 6px; color: var(--fg); } .askd .ordl.buy b { color: var(--up); } .askd .ordl.sell b { color: var(--down); }
+.askd .realm { display: inline-block; padding: 3px 8px; border-radius: 6px; background: var(--down); color: #fff !important; font-weight: 700; }
+.askd .btn.buyb { background: var(--up); color: #000; border-color: var(--up); font-weight: 700; } .askd .btn.sellb { background: var(--down); color: #fff; border-color: var(--down); font-weight: 700; }
+.askd .btn.danger { background: var(--down); color: #fff; border-color: var(--down); }
+.askd .mmset { display: grid; gap: 8px; margin: 10px 0 4px; } .askd .mmset label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.askd .mmset input, .askd .mmset select { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
 .tape .buy { color: var(--ts-buy); } .tape .sell { color: var(--ts-sell); } .tape .mid { color: var(--ts-mid); }
 .tape .big { font-weight: 700; }
 @container (max-width: 380px) {
@@ -2300,6 +2333,240 @@ function tapeHtml(s, d) {
     s.prints.slice(0, 80).map(x => `<div class="r ${x.side}${x.size >= 2000 ? ' big' : ''}"><span>${x.t}</span><span>${x.price.toFixed(d)}</span><span>${x.size.toLocaleString()}</span></div>`).join('') + '</div>';
 }
 
+/* ---------- Trading: orders from the Active Trader panel ---------- */
+// Each Active Trader panel picks where its orders go: Off, Schwab (through the helper; Schwab has no practice mode,
+// so these are real orders, refused until live trading is turned on) or moomoo (through moomoo's OpenD program
+// running on this computer; paper trading unless switched to real money).
+const TRADE_KEY = 'multichart-trade-v1';
+let tradeCfg = { schwabAcct: '', mmHost: '127.0.0.1', mmPort: 33333, mmKey: '', mmEnv: 'paper', mmAcct: '' };
+try { tradeCfg = { ...tradeCfg, ...JSON.parse(localStorage.getItem(TRADE_KEY)) }; } catch (e) {}
+const saveTrade = () => localStorage.setItem(TRADE_KEY, JSON.stringify(tradeCfg));
+const ACCTS = { off: 'Off', schwab: 'Schwab', moomoo: 'moomoo' };
+const newBroker = id => ({ id, state: 'off', msg: '', accts: [], acct: '', orders: [], pos: {}, busy: false, at: 0, errAt: 0 });
+const brokers = { schwab: newBroker('schwab'), moomoo: newBroker('moomoo') };
+const realMoney = b => b.id === 'schwab' || tradeCfg.mmEnv === 'real';
+// Regular hours, 9:30 AM - 4:00 PM ET on weekdays. Outside them only limit orders can trade.
+const rthNow = () => { const e = etSec(Date.now()), t = e % 86400, wd = new Date(e * 1000).getUTCDay(); return wd > 0 && wd < 6 && t >= 34200 && t < 57600; };
+const tradeChanged = () => tiles.forEach(t => t.kind === 'at' && t.paintTicket());
+const usedBrokers = () => new Set([...tiles.values()].filter(t => t.kind === 'at' && brokers[t.cell.acct]).map(t => t.cell.acct));
+
+// A small question box over the app. Resolves to null when cancelled.
+function askDialog({ title, html = '', ok = 'OK', okClass = 'primary', input, check }) {
+  return new Promise(done => {
+    const d = document.createElement('div');
+    d.className = 'guide askd'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.innerHTML = `<div class="gbox"><div class="gpage"><h2>${title}</h2>${html}${input ? `<input class="askin" type="${input.type || 'text'}" placeholder="${esc(input.placeholder || '')}" autocomplete="off" autocapitalize="characters">` : ''}${check ? `<label class="askck"><input type="checkbox"> ${check}</label>` : ''}</div><div class="gfoot"><button class="btn" data-x>Cancel</button><button class="btn ${okClass}" data-ok>${ok}</button></div></div>`;
+    const val = () => ({ value: input ? d.querySelector('.askin').value : '', checked: !!check && d.querySelector('.askck input').checked, el: d });
+    const fin = v => { removeEventListener('keydown', key, true); d.remove(); done(v); };
+    const key = e => {
+      if (e.key === 'Escape') { e.stopPropagation(); fin(null); }
+      else if (e.key === 'Enter' && e.target.tagName !== 'SELECT') { e.preventDefault(); e.stopPropagation(); fin(val()); }
+    };
+    d.querySelector('[data-x]').onclick = () => fin(null);
+    d.querySelector('[data-ok]').onclick = () => fin(val());
+    d.addEventListener('pointerdown', e => { if (e.target === d) fin(null); });
+    addEventListener('keydown', key, true);
+    document.body.append(d);
+    (d.querySelector('.askin, .gpage input, .gpage select') || d.querySelector('[data-ok]')).focus();
+  });
+}
+
+const schwabTrade = {
+  async connect(b) {
+    if (dataCfg.mode !== 'schwab' || !dataCfg.helper || !dataCfg.pass) throw new Error('Set up your Schwab helper in Data source first.');
+    const j = await helper('/trade/accounts');
+    b.armed = !!j.armed;
+    b.accts = (j.accounts || []).map(a => ({ id: a.id, label: a.label + (a.type ? ' ' + a.type.toLowerCase() : '') }));
+    b.acct = b.accts.some(a => a.id === tradeCfg.schwabAcct) ? tradeCfg.schwabAcct : (b.accts[0] || {}).id || '';
+    if (!b.acct) throw new Error('Schwab did not list any accounts.');
+  },
+  async refresh(b) {
+    const j = await helper('/trade/state?acct=' + encodeURIComponent(b.acct));
+    b.orders = j.orders || [];
+    b.pos = Object.fromEntries((j.positions || []).map(p => [p.sym, p]));
+  },
+  async place(b, o) {
+    const pos = (b.pos[o.sym] || {}).qty || 0;
+    const instruction = o.side === 'buy' ? (pos < 0 ? 'BUY_TO_COVER' : 'BUY') : (pos > 0 ? 'SELL' : 'SELL_SHORT');
+    await helper('/trade/order', { acct: b.acct, order: { sym: o.sym, qty: o.qty, price: o.price, ext: o.ext, instruction, type: { LMT: 'LIMIT', STP: 'STOP', MKT: 'MARKET' }[o.type] } });
+  },
+  cancel: (b, id) => helper('/trade/cancel', { acct: b.acct, id })
+};
+
+// moomoo: its API add-on (moomoo.js in this repo, built from moomoo's own moomoo-api package) is loaded only when a
+// panel picks moomoo. It talks to OpenD on this computer over a WebSocket; nothing goes through the helper.
+let mmLoad = null;
+const loadMoomoo = () => mmLoad || (mmLoad = new Promise((ok, no) => {
+  const sc = document.createElement('script');
+  sc.src = 'moomoo.js?v=1';
+  sc.onload = () => window.MoomooAPI ? ok(window.MoomooAPI) : no(new Error('The moomoo add-on did not start.'));
+  sc.onerror = () => { mmLoad = null; no(new Error('Could not load the moomoo add-on. Check that you are online.')); };
+  document.head.append(sc);
+}));
+const MM_US = 2, MM_ENV = { paper: 0, real: 1 };
+const MM_WORKING = [1, 2, 5, 10, 12, 13];  // waiting, submitting, submitted, part filled, cancelling
+const mmErr = e => new Error(e && (e.retMsg || e.message) || (typeof e === 'number' ? `moomoo error ${e}` : String(e)));
+const mmCode = c => String(c || '').replace(/^US\./, '');
+const mmTrade = {
+  async connect(b) {
+    const api = await loadMoomoo();
+    if (b.client) try { b.client.stop(); b.client.websock.close(); } catch (e) {}
+    const c = b.client = new api.Client();
+    b.unlocked = false;
+    await new Promise((ok, no) => {
+      const timer = setTimeout(() => no(new Error(`No answer from OpenD at ${tradeCfg.mmHost}:${tradeCfg.mmPort}. Start OpenD and turn on its WebSocket port.`)), 8000);
+      c.onlogin = (good, why) => {
+        clearTimeout(timer);
+        good ? ok() : no(new Error(`OpenD did not accept the connection${why && why.retMsg ? ` (${why.retMsg})` : ''}. Check the WebSocket key in moomoo settings.`));
+      };
+      c.start(tradeCfg.mmHost, +tradeCfg.mmPort, false, tradeCfg.mmKey || null);
+    });
+    c.onPush = () => { clearTimeout(b.pushT); b.pushT = setTimeout(() => { b.at = 0; }, 100); };
+    const env = MM_ENV[tradeCfg.mmEnv] ?? 0;
+    const r = await c.GetAccList({ c2s: { userID: 0, trdCategory: 1, needGeneralSecAccount: true } }).catch(e => { throw mmErr(e); });
+    const list = ((r.s2c && r.s2c.accList) || []).filter(a => a.trdEnv === env && (a.trdMarketAuthList || []).includes(MM_US));
+    b.raw = new Map(list.map(a => [String(a.accID), a.accID]));
+    b.accts = list.map(a => ({ id: String(a.accID), label: '…' + String(a.uniCardNum || a.cardNum || a.accID).slice(-4) }));
+    b.acct = b.accts.some(a => a.id === tradeCfg.mmAcct) ? tradeCfg.mmAcct : (b.accts[0] || {}).id || '';
+    if (!b.acct) throw new Error(`moomoo has no US ${env ? 'real' : 'paper'} account on this OpenD.`);
+    await c.SubAccPush({ c2s: { accIDList: [b.raw.get(b.acct)] } }).catch(() => {});
+  },
+  header: b => ({ trdEnv: MM_ENV[tradeCfg.mmEnv] ?? 0, accID: b.raw.get(b.acct), trdMarket: MM_US }),
+  packet: b => ({ connID: b.client.getConnID(), serialNo: (b.serial = (b.serial || 0) + 1) }),
+  async refresh(b) {
+    const c = b.client, header = mmTrade.header(b);
+    const [p, o] = await Promise.all([c.GetPositionList({ c2s: { header } }), c.GetOrderList({ c2s: { header } })]).catch(e => { throw mmErr(e); });
+    b.pos = {};
+    ((p.s2c && p.s2c.positionList) || []).forEach(x => {
+      const sym = mmCode(x.code), q = (x.positionSide === 1 ? -1 : 1) * Math.abs(x.qty);
+      if (q) b.pos[sym] = { sym, qty: q, avg: x.averageCostPrice ?? x.dilutedCostPrice ?? x.costPrice ?? 0 };
+    });
+    b.orders = ((o.s2c && o.s2c.orderList) || []).filter(x => MM_WORKING.includes(x.orderStatus)).map(x => ({
+      id: String(x.orderID), sym: mmCode(x.code), side: x.trdSide === 1 || x.trdSide === 4 ? 'buy' : 'sell', qty: x.qty, filled: x.fillQty || 0,
+      type: x.orderType === 10 ? 'STOP' : x.orderType === 2 ? 'MARKET' : 'LIMIT', price: x.price ?? null, stop: x.auxPrice ?? null, raw: x.orderID
+    }));
+  },
+  async unlock(b) {
+    if (tradeCfg.mmEnv !== 'real' || b.unlocked) return;
+    const a = await askDialog({ title: 'Unlock moomoo trading', html: '<p>Type your moomoo <b>trade password</b>. It goes straight to OpenD on this computer and is not saved.</p>', input: { type: 'password', placeholder: 'Trade password' }, ok: 'Unlock' });
+    if (!a || !a.value) throw new Error('Trading stays locked.');
+    await b.client.UnlockTrade({ c2s: { unlock: true, pwdMD5: window.MoomooAPI.md5(a.value) } }).catch(e => { throw mmErr(e); });
+    b.unlocked = true;
+  },
+  async place(b, o) {
+    await mmTrade.unlock(b);
+    const pos = (b.pos[o.sym] || {}).qty || 0;
+    const c2s = { packetID: mmTrade.packet(b), header: mmTrade.header(b), code: o.sym, qty: o.qty, secMarket: MM_US, timeInForce: 0,
+      trdSide: o.side === 'buy' ? (pos < 0 ? 4 : 1) : (pos > 0 ? 2 : 3), orderType: { LMT: 1, STP: 10, MKT: 2 }[o.type] };
+    if (o.type === 'LMT') { c2s.price = o.price; c2s.fillOutsideRTH = !!o.ext; }
+    if (o.type === 'STP') c2s.auxPrice = o.price;
+    await b.client.PlaceOrder({ c2s }).catch(e => { throw mmErr(e); });
+  },
+  async cancel(b, id) {
+    await mmTrade.unlock(b);
+    const ord = b.orders.find(x => x.id === id);
+    await b.client.ModifyOrder({ c2s: { packetID: mmTrade.packet(b), header: mmTrade.header(b), orderID: ord ? ord.raw : id, modifyOrderOp: 2 } }).catch(e => { throw mmErr(e); });
+  }
+};
+const ADAPT = { schwab: schwabTrade, moomoo: mmTrade };
+
+async function tradeConnect(b) {
+  if (b.state === 'connecting') return;
+  b.state = 'connecting'; b.msg = ''; tradeChanged();
+  try {
+    await ADAPT[b.id].connect(b);
+    b.state = b.id === 'schwab' && !b.armed ? 'locked' : 'ready';
+    b.at = 0;
+  } catch (e) { b.state = 'error'; b.msg = e.message || String(e); b.errAt = Date.now(); }
+  tradeChanged();
+}
+async function tradeRefresh(b) {
+  if ((b.state !== 'ready' && b.state !== 'locked') || b.busy) return;
+  b.busy = true;
+  try { await ADAPT[b.id].refresh(b); b.msg = ''; }
+  catch (e) {
+    b.msg = e.message || String(e);
+    if (b.id === 'moomoo' && !(b.client && b.client.websock && b.client.websock.state && b.client.websock.state.login)) { b.state = 'error'; b.errAt = Date.now(); }
+  }
+  b.at = Date.now(); b.busy = false;
+  tradeChanged();
+}
+// Positions and working orders are read every few seconds while a panel on screen uses that account.
+setInterval(() => {
+  if (document.visibilityState !== 'visible') return;
+  for (const id of usedBrokers()) {
+    const b = brokers[id];
+    if (b.state === 'off' || (b.state === 'error' && Date.now() - b.errAt > 30000)) tradeConnect(b);
+    else if (Date.now() - b.at > 3000) tradeRefresh(b);
+  }
+}, 1000);
+
+async function sendOrder(t, o) {
+  const b = brokers[t.cell.acct];
+  if (!b) return toast('Pick an account at the top of this panel to send orders from the ladder.');
+  if (b.state === 'locked') return toast('Live Schwab trading is off. Turn it on with the button at the top of this panel.');
+  if (b.state !== 'ready') return toast(`${ACCTS[b.id]} isn't connected yet.`);
+  o.qty = o.qty || Math.floor(+t.cell.atQty || 100);
+  if (!(o.qty > 0)) return toast('Set a quantity first.');
+  o.sym = t.cell.sym; o.ext = !rthNow();
+  if (o.ext && o.type !== 'LMT') return toast('Outside regular hours (9:30 to 4:00) only limit orders can trade. Switch the order type to Limit.');
+  const s = store(o.sym), px = o.price ? o.price.toFixed(dec(o.price)) : '';
+  const what = `${o.side === 'buy' ? 'Buy' : 'Sell'} ${o.qty.toLocaleString()} ${esc(o.sym)}`;
+  const how = o.type === 'MKT' ? 'at market' : o.type === 'STP' ? `stop at ${px}` : `limit ${px}`;
+  const est = (o.price || last(s)) * o.qty;
+  if (!t.cell.atNoAsk) {
+    const a = await askDialog({
+      title: 'Send this order?', ok: `${o.side === 'buy' ? 'Buy' : 'Sell'}`, okClass: o.side === 'buy' ? 'buyb' : 'sellb', check: "Don't ask again in this panel",
+      html: `<p class="ordl ${o.side}"><b>${what}</b> ${how}</p><p>About <b>$${est.toLocaleString(undefined, { maximumFractionDigits: 2 })}</b> · ${ACCTS[b.id]} ${esc((b.accts.find(x => x.id === b.acct) || {}).label || '')}${o.ext ? ' · extended hours' : ''}</p>${realMoney(b) ? '<p class="realm">Real money</p>' : '<p>Paper trading (practice money).</p>'}`
+    });
+    if (!a) return;
+    if (a.checked) { t.cell.atNoAsk = true; save(); t.paintTicket(true); }
+  }
+  try { await ADAPT[b.id].place(b, o); toast(`Sent: <b>${what}</b> ${how}`); b.at = 0; }
+  catch (e) { toast(`Order not sent: ${esc(e.message || e)}`, true); }
+}
+async function cancelOrders(t, ids) {
+  const b = brokers[t.cell.acct];
+  if (!b || b.state !== 'ready' || !ids.length) return;
+  const bad = [];
+  for (const id of ids) { try { await ADAPT[b.id].cancel(b, id); } catch (e) { bad.push(e.message || String(e)); } }
+  toast(bad.length ? `Could not cancel: ${esc(bad[0])}` : ids.length > 1 ? `Cancelling ${ids.length} orders.` : 'Cancelling the order.', bad.length > 0);
+  b.at = 0;
+}
+async function armSchwab(on) {
+  const b = brokers.schwab;
+  if (on) {
+    const a = await askDialog({
+      title: 'Turn on live Schwab trading?', ok: 'Turn on', okClass: 'danger', input: { placeholder: 'Type LIVE' },
+      html: '<p>Schwab has no practice mode. Once this is on, <b>every order sent from an Active Trader panel set to Schwab is a real order with real money</b>, on every device that uses your helper.</p><p>Each order still asks before it goes, unless you turn that off in a panel. You can turn live trading off again from the panel.</p><p>Type <b>LIVE</b> to turn it on.</p>'
+    });
+    if (!a) return;
+    if (a.value.trim().toUpperCase() !== 'LIVE') return toast('Live trading stays off (LIVE was not typed).');
+  } else if (!await askDialog({ title: 'Turn off live Schwab trading?', html: '<p>Orders to Schwab will be refused on every device until you turn it on again. Working orders already at Schwab stay working.</p>', ok: 'Turn off' })) return;
+  try { const j = await helper('/trade/arm', { on }); b.armed = j.armed; b.state = b.armed ? 'ready' : 'locked'; tradeChanged(); }
+  catch (e) { toast(esc(e.message), true); }
+}
+async function moomooSettings() {
+  const c = tradeCfg;
+  const a = await askDialog({
+    title: 'moomoo connection', ok: 'Save and connect',
+    html: `<p>moomoo orders go through <b>OpenD</b>, moomoo's program for API trading. Run it on this computer, signed in to moomoo, with its WebSocket port turned on.</p>
+      <div class="mmset"><label>Address <input name="host" value="${esc(c.mmHost)}"></label><label>WebSocket port <input name="port" inputmode="numeric" value="${esc(c.mmPort)}"></label>
+      <label>WebSocket key <input name="key" type="password" value="${esc(c.mmKey)}" placeholder="only if set in OpenD"></label>
+      <label>Money <select name="env"><option value="paper"${c.mmEnv !== 'real' ? ' selected' : ''}>Paper trading (practice)</option><option value="real"${c.mmEnv === 'real' ? ' selected' : ''}>Real money</option></select></label></div>`
+  });
+  if (!a) return;
+  const f = n => a.el.querySelector(`[name=${n}]`).value.trim();
+  let env = f('env');
+  if (env === 'real' && c.mmEnv !== 'real') {
+    const r = await askDialog({ title: 'Switch moomoo to real money?', ok: 'Switch', okClass: 'danger', input: { placeholder: 'Type LIVE' }, html: '<p>Orders from panels set to moomoo will be <b>real orders with real money</b>. Each order still asks before it goes unless you turn that off.</p><p>Type <b>LIVE</b> to switch.</p>' });
+    if (!r || r.value.trim().toUpperCase() !== 'LIVE') { env = 'paper'; toast('moomoo stays on paper trading.'); }
+  }
+  tradeCfg = { ...c, mmHost: f('host') || '127.0.0.1', mmPort: +f('port') || 33333, mmKey: f('key'), mmEnv: env };
+  saveTrade();
+  tradeConnect(brokers.moomoo);
+}
+
 class Tile {
   constructor(cell) {
     this.cell = cell;
@@ -2586,7 +2853,8 @@ class Tile {
       this.$('.fbody').addEventListener('submit', e => { e.preventDefault(); saveSecContact(e.target); });
     } else {
       // The Level II + T&S box shows both side by side for one symbol.
-      this.$('.body').innerHTML = (this.kind === 'lts' ? '<div class="duo"><div class="tbl"></div><div class="tbl"></div></div>' : '<div class="tbl"></div>') + '<div class="msg" hidden></div>';
+      this.$('.body').innerHTML = (this.kind === 'lts' ? '<div class="duo"><div class="tbl"></div><div class="tbl"></div></div>' : this.kind === 'at' ? '<div class="atw"><div class="atbar"></div><div class="tbl"></div></div>' : '<div class="tbl"></div>') + '<div class="msg" hidden></div>';
+      if (this.kind === 'at') this.paintTicket();
     }
     this.load();
   }
@@ -2607,29 +2875,124 @@ class Tile {
       vol.set(k, v); if (v > vmax) vmax = v;
       hi = Math.max(hi, b.high); lo = Math.min(lo, b.low);
     }
+    // This symbol's working orders sit in the Buy and Sell columns at their price (a stop at its trigger price);
+    // the position's average price is outlined in the Price column.
+    const br = brokers[this.cell.acct], live = br && (br.state === 'ready' || br.state === 'locked');
+    const mine = live ? br.orders.filter(o => o.sym === this.cell.sym) : [], pos = live && br.pos[this.cell.sym];
+    const chips = { buy: new Map(), sell: new Map() };
+    mine.forEach(o => {
+      const k = key(o.type === 'STOP' ? o.stop : o.price), m = chips[o.side];
+      if (o.type === 'MARKET' || !isFinite(k)) return;
+      m.set(k, (m.get(k) || '') + `<b class="ord${o.type === 'STOP' ? ' stp' : ''}" data-id="${esc(o.id)}" title="Click to cancel">${o.type === 'STOP' ? 'STP ' : ''}${(o.qty - (o.filled || 0)).toLocaleString()} ✕</b>`);
+    });
+    const kavg = pos && pos.qty ? key(pos.avg) : null;
     const mid = key(p), kb = key(s.bid), ka = key(s.ask), khi = key(hi), klo = key(lo);
     if (this.atTop == null || Math.abs(mid - (this.atTop - N / 2)) > N / 2 - 6) this.atTop = mid + N / 2;
     let html = `<div class="ladder"><div class="r hd"><span>Volume</span><span>Buy</span><span>Bid size</span><span>Price</span><span>Ask size</span><span>Sell</span></div>`;
     for (let k = this.atTop; k > this.atTop - N; k--) {
       const v = vol.get(k) || 0, b = bid.get(k), a = ask.get(k);
-      const cls = [k === mid ? 'lastp' : '', k === kb ? 'bbo-b' : '', k === ka ? 'bbo-a' : '', k === khi ? 'hi' : '', k === klo ? 'lo' : ''].join(' ');
-      html += `<div class="r ${cls}" data-k="${k}"><span class="vol">${v ? `<i style="width:${Math.round(v / vmax * 100)}%"></i><em>${fCum(v)}</em>` : ''}</span><span class="ob" data-side="buy"></span><span class="bs">${b ? b.toLocaleString() : ''}</span><span class="px">${(k * step).toFixed(dp)}</span><span class="as">${a ? a.toLocaleString() : ''}</span><span class="os" data-side="sell"></span></div>`;
+      const cls = [k === mid ? 'lastp' : '', k === kb ? 'bbo-b' : '', k === ka ? 'bbo-a' : '', k === khi ? 'hi' : '', k === klo ? 'lo' : '', k === kavg ? 'avg' : ''].join(' ');
+      html += `<div class="r ${cls}" data-k="${k}"><span class="vol">${v ? `<i style="width:${Math.round(v / vmax * 100)}%"></i><em>${fCum(v)}</em>` : ''}</span><span class="ob" data-side="buy">${chips.buy.get(k) || ''}</span><span class="bs" data-side="buy">${b ? b.toLocaleString() : ''}</span><span class="px">${(k * step).toFixed(dp)}</span><span class="as" data-side="sell">${a ? a.toLocaleString() : ''}</span><span class="os" data-side="sell">${chips.sell.get(k) || ''}</span></div>`;
     }
     box.innerHTML = html + '</div>';
+    const pe = this.$('.atpos');
+    if (pe) {
+      const pl = pos && pos.qty ? (p - pos.avg) * pos.qty : 0;
+      const t = !live ? '' : `${pos && pos.qty ? `Pos <b>${pos.qty > 0 ? '+' : ''}${pos.qty.toLocaleString()}</b> @ ${pos.avg.toFixed(dec(pos.avg))} · P/L <b class="${pl >= 0 ? 'up' : 'down'}">${pl >= 0 ? '+' : '−'}$${Math.abs(pl).toFixed(2)}</b>` : 'Flat'}${mine.length ? ` · ${mine.length} working` : ''}`;
+      if (pe.innerHTML !== t) pe.innerHTML = t;
+    }
     if (!box.dataset.wired) {
       box.dataset.wired = '1';
       box.addEventListener('scroll', () => { if (!this.atSelf) this.atScrolled = Date.now(); this.atSelf = false; }, { passive: true });
       box.addEventListener('click', e => {
-        const r = e.target.closest('.r[data-k]');
-        if (!r) return;
-        const price = (+r.dataset.k * step), side = e.target.closest('[data-side]') ? e.target.closest('[data-side]').dataset.side : +r.dataset.k <= key(s.bid) ? 'buy' : 'sell';
-        toast(`Order sending isn't connected yet. This would be a <b>${side === 'buy' ? 'buy' : 'sell'}</b> limit at <b>${price.toFixed(dp)}</b>.`);
+        const chip = e.target.closest('.ord');
+        if (chip) return cancelOrders(this, [chip.dataset.id]);
+        const r = e.target.closest('.r[data-k]'), sd = e.target.closest('[data-side]');
+        if (!r || !sd) return;
+        const st = store(this.cell.sym), pr = +r.dataset.k * (last(st) < 1 ? 0.0001 : 0.01);
+        sendOrder(this, { side: sd.dataset.side, type: this.cell.atType === 'STP' ? 'STP' : 'LMT', price: +pr.toFixed(pr < 1 ? 4 : 2) });
       });
     }
     if (!(Date.now() - (this.atScrolled || 0) < 5000)) {
       const row = box.querySelector('.lastp');
       if (row && box.clientHeight) { const want = Math.max(0, row.offsetTop - box.clientHeight / 2 + row.offsetHeight / 2); if (Math.abs(box.scrollTop - want) > row.offsetHeight) { this.atSelf = true; box.scrollTop = want; } }
     }
+  }
+  // The Active Trader ticket above the ladder: where orders go, quantity, order type and quick buttons.
+  // The controls are built once; only the status part changes as the account connects.
+  paintTicket() {
+    const bar = this.$('.atbar');
+    if (!bar) return;
+    const c = this.cell, b = brokers[c.acct];
+    if (!bar.dataset.wired) {
+      bar.dataset.wired = '1';
+      bar.innerHTML = `<select class="atacct" aria-label="Send orders to">${Object.entries(ACCTS).map(([k, l]) => `<option value="${k}">${k === 'off' ? 'Trading off' : l}</option>`).join('')}</select>
+        <span class="atctl"><label class="atq">Qty <input class="atqty" inputmode="numeric" aria-label="Quantity" size="6"></label>
+        <span class="seg attype"><button data-ty="LMT" title="Ladder clicks place limit orders">LMT</button><button data-ty="STP" title="Ladder clicks place stop orders">STP</button></span>
+        <button class="atb buy" data-m="buy" title="Buy at market (regular hours only)">Buy MKT</button><button class="atb sell" data-m="sell" title="Sell at market (regular hours only)">Sell MKT</button>
+        <button class="atb" data-m="flat" title="Close the whole position">Flat</button><button class="atb" data-m="cxl" title="Cancel this symbol's working orders">Cancel</button>
+        <label class="atask" title="Ask before sending each order"><input type="checkbox"> Confirm</label></span>
+        <span class="atinfo"></span><span class="atpos"></span>`;
+      bar.querySelector('.atacct').onchange = e => {
+        const v = e.target.value;
+        if (v === 'off') delete c.acct; else c.acct = v;
+        save(); this.paintTicket();
+        const nb = brokers[v];
+        if (v === 'moomoo' && !tradeCfg.mmSeen) { tradeCfg.mmSeen = true; saveTrade(); moomooSettings(); }
+        else if (nb && (nb.state === 'off' || nb.state === 'error')) tradeConnect(nb);
+      };
+      bar.querySelector('.atqty').oninput = e => { const n = Math.floor(+e.target.value.replace(/[^\d]/g, '')); if (n > 0) c.atQty = n; else delete c.atQty; save(); };
+      bar.querySelector('.atask input').onchange = e => { if (e.target.checked) delete c.atNoAsk; else c.atNoAsk = true; save(); };
+      bar.addEventListener('change', e => {
+        if (!e.target.matches('.atwho')) return;
+        const nb = brokers[c.acct];
+        if (!nb) return;
+        tradeCfg[nb.id === 'schwab' ? 'schwabAcct' : 'mmAcct'] = e.target.value; saveTrade();
+        nb.acct = e.target.value; nb.orders = []; nb.pos = {}; nb.at = 0;
+        if (nb.id === 'moomoo') tradeConnect(nb);
+      });
+      bar.addEventListener('click', e => {
+        const ty = e.target.closest('[data-ty]'), m = e.target.closest('[data-m]'), a = e.target.closest('[data-a]');
+        const nb = brokers[c.acct], s = store(c.sym);
+        if (ty) { if (ty.dataset.ty === 'STP') c.atType = 'STP'; else delete c.atType; save(); this.paintTicket(); }
+        if (m) {
+          const k = m.dataset.m, pos = nb && nb.pos[c.sym];
+          if (k === 'buy' || k === 'sell') sendOrder(this, { side: k, type: 'MKT' });
+          else if (k === 'cxl') { const ids = nb ? nb.orders.filter(o => o.sym === c.sym).map(o => o.id) : []; ids.length ? cancelOrders(this, ids) : toast(`No working orders for ${esc(c.sym)}.`); }
+          else if (k === 'flat') {
+            if (!pos || !pos.qty) return toast(`No ${esc(c.sym)} position to close.`);
+            const side = pos.qty > 0 ? 'sell' : 'buy', o = { side, qty: Math.abs(pos.qty), type: 'MKT' };
+            // Market orders only work in regular hours; outside them the position is closed with a limit at the bid or ask.
+            if (!rthNow()) Object.assign(o, { type: 'LMT', price: side === 'sell' ? s.bid : s.ask });
+            sendOrder(this, o);
+          }
+        }
+        if (a) {
+          const k = a.dataset.a;
+          if (k === 'retry' && nb) tradeConnect(nb);
+          if (k === 'arm') armSchwab(true);
+          if (k === 'disarm') armSchwab(false);
+          if (k === 'mmset') moomooSettings();
+        }
+      });
+    }
+    bar.querySelector('.atacct').value = b ? c.acct : 'off';
+    const q = bar.querySelector('.atqty');
+    if (document.activeElement !== q) q.value = c.atQty || 100;
+    bar.querySelectorAll('[data-ty]').forEach(x => x.setAttribute('aria-pressed', x.dataset.ty === (c.atType || 'LMT')));
+    bar.querySelector('.atask input').checked = !c.atNoAsk;
+    bar.classList.toggle('on', !!b);
+    let info = '';
+    if (b) {
+      const who = b.accts.length > 1 ? `<select class="atwho" aria-label="Account">${b.accts.map(x => `<option value="${esc(x.id)}"${x.id === b.acct ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select>` : b.accts.length ? `<span class="atacc">${esc(b.accts[0].label)}</span>` : '';
+      const gear = b.id === 'moomoo' ? '<button class="atb" data-a="mmset" title="moomoo connection">Settings</button>' : '';
+      if (b.state === 'connecting') info = `<span class="muted">Connecting to ${ACCTS[b.id]}…</span>`;
+      else if (b.state === 'error') info = `<span class="aterr">${esc(b.msg)}</span><button class="atb" data-a="retry">Retry</button>${gear}`;
+      else if (b.state === 'locked') info = `${who}<button class="atb arm" data-a="arm">Turn on live trading</button>`;
+      else if (b.state === 'ready') info = `<button class="attag ${realMoney(b) ? 'real' : 'paper'}" data-a="${b.id === 'schwab' ? 'disarm' : 'mmset'}" title="${b.id === 'schwab' ? 'Live Schwab trading is on. Click to turn it off.' : 'moomoo connection'}">${realMoney(b) ? 'LIVE' : 'PAPER'}</button>${who}${b.msg ? `<span class="aterr">${esc(b.msg)}</span>` : ''}`;
+    }
+    const sig = c.acct + '|' + info;
+    if (bar.dataset.sig !== sig) { bar.dataset.sig = sig; bar.querySelector('.atinfo').innerHTML = info; }
   }
   paintSize() {
     if (this.cell.tsize > 0 && TEXT_KINDS.includes(this.kind)) this.el.style.setProperty('--tsize', this.cell.tsize); else this.el.style.removeProperty('--tsize');
@@ -3965,7 +4328,8 @@ const GUIDE = [
     ['Time & Sales', 'Each trade as it happens: green at the ask, red at the bid.'],
     ['L2 + T&S', 'Both in one box, side by side.'],
     ['Watchlist', 'Lists of tickers with live prices. Tap a ticker to open it on the linked charts, tap + to add, tap a heading to sort. The menu picks columns and edits the list. Tap the list name and pick <b>Auto list from the daily report</b> for a list that fills itself with the SSS report\'s tickers and the small cap / low float gainers scan. <b>Newest day</b> shows the Night Before report, and adds the Morning report as soon as it is in.'],
-    ['Fundamentals', 'News, key statistics (float, short interest and more), the company profile and SEC filings.']
+    ['Fundamentals', 'News, key statistics (float, short interest and more), the company profile and SEC filings.'],
+    ['Active Trader', 'A price ladder like thinkorswim\'s: book sizes, today\'s volume at each price, last, high and low. Pick where orders go at the top of the panel: <b>Schwab</b> (real money; turn on live trading first) or <b>moomoo</b> (through moomoo\'s OpenD program on your computer; paper trading until you switch it to real). Click the Buy or Bid size column to buy at that price, Sell or Ask size to sell; LMT or STP picks limit or stop. Working orders show in the ladder: click one to cancel it. Each order asks first unless you untick Confirm. Outside 9:30-4:00 only limit orders trade.']
   ] },
   { t: 'Tabs, windows and the desktop app', p: 'Ways to spread out:', d: [
     ['Tabs', 'Make one tab per setup: say, a big grid on Tab 2 and a few charts with Level II on Tab 3.'],
@@ -5178,6 +5542,12 @@ addEventListener('storage', e => {
     case QTF_CUSTOM_KEY: qtfCustom = Array.isArray(j) ? j.filter(okQtf) : []; paintQuicks(); break;
     case VOLSEP_KEY: if ((e.newValue === '1') !== volSep) { volSep = !volSep; for (const [id, t] of tiles) if (t.chart) { t.destroy(); tiles.delete(id); } render(); } break;
     case ROTATE_KEY: rotateOn = e.newValue !== '0'; break;
+    case TRADE_KEY: {
+      const was = tradeCfg;
+      tradeCfg = { ...tradeCfg, ...(j || {}) };
+      if (['mmHost', 'mmPort', 'mmKey', 'mmEnv'].some(k => was[k] !== tradeCfg[k]) && brokers.moomoo.state !== 'off') tradeConnect(brokers.moomoo);
+      break;
+    }
     case DATA_KEY: location.reload(); break;  // a new data source or sign-in: start over with it
   }
 });
