@@ -2,7 +2,7 @@
 // signs in, keeps the sign-in fresh, and passes market data requests through to Schwab.
 // It also fetches what the Fundamentals panel shows: news from Yahoo Finance and Google News,
 // company details and filings from the SEC, and float data from Yahoo Finance and Finviz
-// (browsers can't read those sites directly).
+// (browsers can't read those sites directly). The Active Trader panel sends Schwab orders through it (/trade/...).
 // Every route except /login needs the app password (X-App-Password header).
 const API = 'https://api.schwabapi.com';
 const CALLBACK = 'https://127.0.0.1';
@@ -72,9 +72,11 @@ async function refreshAccess(env, t) {
     throw e;
   }
 }
-async function schwab(env, path) {
+async function schwab(env, path, opt = {}) {
   for (const force of [false, true]) {
-    const r = await fetch(API + path, { headers: { Authorization: 'Bearer ' + await accessToken(env, force), Accept: 'application/json' } });
+    const headers = { Authorization: 'Bearer ' + await accessToken(env, force), Accept: 'application/json' };
+    if (opt.body) headers['Content-Type'] = 'application/json';
+    const r = await fetch(API + path, { method: opt.method || 'GET', headers, body: opt.body ? JSON.stringify(opt.body) : undefined });
     if (r.status === 401 && !force) continue;
     const body = await r.text();
     if (!r.ok) {
@@ -82,8 +84,82 @@ async function schwab(env, path) {
       try { const j = JSON.parse(body); msg = j.message || j.error || (j.errors && j.errors.map(e => e.detail || e.title).join(', ')) || body; } catch (e) {}
       throw new Fail(`Schwab returned an error (${r.status}): ${String(msg).slice(0, 200)}`, r.status === 429 ? 429 : 502, r.status === 429 ? 'rate' : 'schwab');
     }
+    // Placing or cancelling an order answers with an empty body; a new order's number is in the Location header.
+    if (opt.raw) return { status: r.status, location: r.headers.get('Location') || '' };
     return JSON.parse(body);
   }
+}
+
+/* ---------- Trading (Active Trader panel) ---------- */
+// Schwab has no practice mode, so every order here is real. Orders are refused until live trading is turned on
+// (POST /trade/arm), and turning it off on one device turns it off everywhere.
+const ARM_KEY = 'trade-armed';
+const WORKING = ['AWAITING_PARENT_ORDER', 'AWAITING_CONDITION', 'AWAITING_STOP_CONDITION', 'AWAITING_MANUAL_REVIEW', 'ACCEPTED', 'AWAITING_UR_OUT',
+  'PENDING_ACTIVATION', 'QUEUED', 'WORKING', 'NEW', 'AWAITING_RELEASE_TIME', 'PENDING_ACKNOWLEDGEMENT', 'PENDING_CANCEL', 'PENDING_REPLACE'];
+async function tradeAccounts(env) {
+  const [nums, accts] = await Promise.all([schwab(env, '/trader/v1/accounts/accountNumbers'), schwab(env, '/trader/v1/accounts')]);
+  return (nums || []).map(n => {
+    const a = (accts || []).map(x => x.securitiesAccount || {}).find(x => x.accountNumber === n.accountNumber) || {};
+    const b = a.currentBalances || {};
+    return { id: n.hashValue, label: '…' + String(n.accountNumber).slice(-4), type: a.type || '', buyingPower: b.buyingPower ?? b.cashAvailableForTrading ?? null };
+  });
+}
+async function tradeState(env, acct) {
+  const now = Date.now(), iso = t => new Date(t).toISOString().replace(/\.\d+Z$/, '.000Z');
+  const [a, orders] = await Promise.all([
+    schwab(env, `/trader/v1/accounts/${encodeURIComponent(acct)}?fields=positions`),
+    schwab(env, `/trader/v1/accounts/${encodeURIComponent(acct)}/orders?fromEnteredTime=${iso(now - 2 * 864e5)}&toEnteredTime=${iso(now + 60e3)}&maxResults=200`)
+  ]);
+  const sa = a.securitiesAccount || {}, b = sa.currentBalances || {};
+  return {
+    buyingPower: b.buyingPower ?? b.cashAvailableForTrading ?? null,
+    positions: (sa.positions || []).filter(p => p.instrument && p.instrument.symbol).map(p => ({
+      sym: p.instrument.symbol, qty: (p.longQuantity || 0) - (p.shortQuantity || 0), avg: p.averagePrice || 0, dayPL: p.currentDayProfitLoss ?? null
+    })),
+    orders: (orders || []).filter(o => WORKING.includes(o.status)).flatMap(o => (o.orderLegCollection || []).slice(0, 1).map(l => ({
+      id: String(o.orderId), sym: l.instrument && l.instrument.symbol, side: /^BUY/.test(l.instruction) ? 'buy' : 'sell', instruction: l.instruction,
+      qty: o.quantity, filled: o.filledQuantity || 0, type: o.orderType, price: o.price ?? null, stop: o.stopPrice ?? null, status: o.status, session: o.session
+    })))
+  };
+}
+const INSTRUCTIONS = ['BUY', 'SELL', 'SELL_SHORT', 'BUY_TO_COVER'], ORDER_TYPES = ['LIMIT', 'STOP', 'MARKET'];
+function schwabOrder(o) {
+  const sym = String(o.sym || '').toUpperCase(), qty = +o.qty, price = +o.price;
+  if (!/^[A-Z0-9.]{1,10}$/.test(sym)) throw new Fail('Odd symbol.', 400, 'order');
+  if (!INSTRUCTIONS.includes(o.instruction) || !ORDER_TYPES.includes(o.type)) throw new Fail('Odd order.', 400, 'order');
+  if (!Number.isInteger(qty) || qty < 1 || qty > 1e6) throw new Fail('Quantity must be a whole number of shares.', 400, 'order');
+  if (o.type !== 'MARKET' && !(price > 0 && price < 1e6)) throw new Fail('Odd price.', 400, 'order');
+  // Extended hours only take limit orders: those go in as SEAMLESS (premarket, regular and after hours).
+  const out = { orderType: o.type, session: o.type === 'LIMIT' && o.ext ? 'SEAMLESS' : 'NORMAL', duration: 'DAY', orderStrategyType: 'SINGLE',
+    orderLegCollection: [{ instruction: o.instruction, quantity: qty, instrument: { symbol: sym, assetType: 'EQUITY' } }] };
+  const px = String(+price.toFixed(price < 1 ? 4 : 2));
+  if (o.type === 'LIMIT') out.price = px;
+  if (o.type === 'STOP') out.stopPrice = px;
+  return out;
+}
+async function tradeRoute(req, env, url, p) {
+  const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+  const acct = String(body.acct || url.searchParams.get('acct') || '');
+  if (p === '/trade/arm') {
+    if (req.method === 'POST') { if (body.on === true) await env.TOKENS.put(ARM_KEY, '1'); else await env.TOKENS.delete(ARM_KEY); }
+    return json({ armed: !!await env.TOKENS.get(ARM_KEY) });
+  }
+  if (p === '/trade/accounts') return json({ armed: !!await env.TOKENS.get(ARM_KEY), accounts: await tradeAccounts(env) });
+  if (!/^[A-Za-z0-9]{8,80}$/.test(acct)) throw new Fail('Pick an account first.', 400, 'acct');
+  if (p === '/trade/state') return json(await tradeState(env, acct));
+  if (req.method !== 'POST') throw new Fail('Not found', 404, 'notfound');
+  if (!await env.TOKENS.get(ARM_KEY)) throw new Fail('Live Schwab trading is turned off. Turn it on in the Active Trader panel first.', 403, 'disarmed');
+  const path = `/trader/v1/accounts/${encodeURIComponent(acct)}/orders`;
+  if (p === '/trade/order') {
+    const r = await schwab(env, path, { method: 'POST', body: schwabOrder(body.order || {}), raw: true });
+    return json({ placed: true, id: (r.location.match(/\/orders\/(\d+)/) || [])[1] || '' });
+  }
+  if (p === '/trade/cancel') {
+    if (!/^\d{1,20}$/.test(String(body.id))) throw new Fail('Odd order number.', 400, 'order');
+    await schwab(env, `${path}/${body.id}`, { method: 'DELETE', raw: true });
+    return json({ cancelled: true });
+  }
+  throw new Fail('Not found', 404, 'notfound');
 }
 
 /* ---------- Fundamentals: news, company profile and SEC filings ---------- */
@@ -378,6 +454,7 @@ async function route(req, env, url) {
     if (!/^[A-Z0-9.\/-]{1,12}$/.test(sym) || !(from > 0) || !(to > from) || to - from > 864e5) throw new Fail('Odd request.', 400, 'early');
     return json({ candles: await yahooMinutes(env, sym, from, to) });
   }
+  if (p.startsWith('/trade/')) return tradeRoute(req, env, url, p);
   if (p === '/pricehistory' || p === '/quotes' || p === '/instruments') return json(await schwab(env, `/marketdata/v1${p}${url.search}`));
   const sym = (url.searchParams.get('symbol') || '').toUpperCase().trim();
   if ((p === '/news' || p === '/company' || p === '/float') && !/^[A-Z0-9.\/^-]{1,12}$/.test(sym)) throw new Fail('Missing or odd symbol.', 400, 'symbol');
