@@ -284,8 +284,13 @@ html.nobar .showbar { display: inline-flex; }
 .ib:hover { background: var(--hover); color: var(--fg); }
 .ib svg { width: 16px; height: 16px; }
 .body { flex: 1; min-height: 0; position: relative; }
+/* Small zoom buttons in the corner under the price scale */
+.czoom { position: absolute; right: 0; bottom: 0; z-index: 3; display: flex; height: calc(20px * var(--ts)); background: var(--panel); border-top-left-radius: 4px; }
+.czoom button { border: 0; background: none; color: var(--muted); font-family: var(--ui); font-size: max(11px, calc(14px * var(--ts))); line-height: 1; width: calc(22px * var(--ts)); padding: 0; cursor: pointer; }
+.czoom button:hover { color: var(--fg); background: var(--head); }
+@container (max-height: 120px) { .czoom { display: none; } }
 .qtf {
-  position: absolute; left: 0; bottom: 0; z-index: 3; display: flex; max-width: calc(100% - 64px); overflow-x: auto; scrollbar-width: none;
+  position: absolute; left: 0; bottom: 0; z-index: 3; display: flex; max-width: calc(100% - 64px - 44px * var(--ts)); overflow-x: auto; scrollbar-width: none;
   height: calc(20px * var(--ts)); background: var(--panel); border-top-right-radius: 4px;
 }
 .qtf::-webkit-scrollbar { display: none; }
@@ -2333,7 +2338,9 @@ class Tile {
       const body = this.$('.body');
       body.innerHTML = '<div class="legend"></div><div class="ohlc" hidden></div><svg class="draw-layer"></svg><div class="hint" hidden><span></span><button type="button">Cancel</button></div><div class="msg" hidden></div>';
       this.$('.drw').addEventListener('click', e => drawPop(e.currentTarget, this));
-      body.insertAdjacentHTML('beforeend', '<div class="qtf"></div>');
+      body.insertAdjacentHTML('beforeend', '<div class="qtf"></div><div class="czoom"><button data-z="out" title="Zoom out" aria-label="Zoom out">−</button><button data-z="in" title="Zoom in" aria-label="Zoom in">+</button></div>');
+      ['pointerdown', 'pointermove', 'dblclick', 'touchstart'].forEach(k => this.$('.czoom').addEventListener(k, e => e.stopPropagation()));
+      this.$('.czoom').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (b) { e.stopPropagation(); this.zoomStep(b.dataset.z === 'in' ? 0.85 : 1 / 0.85); } });
       ['pointerdown', 'pointermove', 'dblclick', 'touchstart'].forEach(k => this.$('.qtf').addEventListener(k, e => e.stopPropagation()));
       this.$('.qtf').addEventListener('click', e => {
         const b = e.target.closest('[data-q],[data-c],[data-x],[data-add]');
@@ -2573,6 +2580,17 @@ class Tile {
       this.$('.body').innerHTML = (this.kind === 'lts' ? '<div class="duo"><div class="tbl"></div><div class="tbl"></div></div>' : '<div class="tbl"></div>') + '<div class="msg" hidden></div>';
     }
     this.load();
+  }
+  // The small + / − in the chart's corner: zoom in or out a little, keeping the newest candles where they are.
+  zoomStep(f) {
+    const ts = this.chart && this.chart.timeScale();
+    // The chart applies a new range on its next frame, so quick repeated taps build on the last one asked for.
+    const r = this.zoomTo && Date.now() - this.zoomAt < 400 ? this.zoomTo : ts && ts.getVisibleLogicalRange();
+    if (!r || !this.list) return;
+    const w = Math.max(5, Math.min((this.list.length + 50) * 1.1, (r.to - r.from) * f));
+    this.autoFit = false;
+    this.zoomTo = { from: r.to - w, to: r.to }; this.zoomAt = Date.now();
+    ts.setVisibleLogicalRange(this.zoomTo);
   }
   get intraday() { return typeof TF[this.cell.tf] === 'number'; }
   paintSize() {
@@ -3889,6 +3907,7 @@ const GUIDE = [
     ['⋮', 'The panel menu: VWAP on or off, add to watchlist, full screen, float this panel, remove.']
   ] },
   { t: 'Moving around a chart', p: 'The chart works with fingers, a mouse or a trackpad.', d: [
+    ['+ and −', 'The small + and − in the bottom-right corner of each chart zoom in and out a little at a time, keeping the newest candles in place.'],
     ['Drag', 'Scroll back in time (with pinch to zoom). The price and time scales can be dragged too.'],
     ['Pinch', 'Zoom in and out. In Chart settings you can switch to <b>Highlight to zoom</b> and drag across a stretch to zoom into it instead (on a touchscreen, hold for a moment first). A small box next to the crosshair shows the open, high, low and close of the candle under it, its volume (Vol), and on minute charts the day\'s volume up to that candle (Total Vol: just premarket while in premarket, then the whole day including premarket).'],
     ['Double-tap', 'Zooms all the way out over everything loaded, as in thinkorswim. The button on the chart goes back.'],
